@@ -1,4 +1,3 @@
-import { mergeAttributes } from '@tiptap/react'
 import TiptapLink from '@tiptap/extension-link'
 import type { EditorView } from '@tiptap/pm/view'
 import { getMarkRange } from '@tiptap/react'
@@ -22,10 +21,6 @@ export const Link = TiptapLink.extend({
         tag: 'a[href]:not([data-type="button"]):not([href *= "javascript:" i])'
       }
     ]
-  },
-
-  renderHTML({ HTMLAttributes }) {
-    return ['a', mergeAttributes(this.options.HTMLAttributes, HTMLAttributes), 0]
   },
 
   addOptions() {

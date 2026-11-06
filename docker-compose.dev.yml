@@ -78,6 +78,7 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     environment:
       - DATABASE_URL=postgresql://flowsint:flowsint@postgres:5432/flowsint
+      - SSRF_ALLOWED_PRIVATE_HOSTS=${SSRF_ALLOWED_PRIVATE_HOSTS:-}
       - NEO4J_URI_BOLT=bolt://neo4j:7687
       - NEO4J_USERNAME=${NEO4J_USERNAME}
       - NEO4J_PASSWORD=${NEO4J_PASSWORD}
@@ -116,6 +117,7 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     environment:
       - DATABASE_URL=postgresql://flowsint:flowsint@postgres:5432/flowsint
+      - SSRF_ALLOWED_PRIVATE_HOSTS=${SSRF_ALLOWED_PRIVATE_HOSTS:-}
       - NEO4J_URI_BOLT=bolt://neo4j:7687
       - NEO4J_USERNAME=${NEO4J_USERNAME}
       - NEO4J_PASSWORD=${NEO4J_PASSWORD}

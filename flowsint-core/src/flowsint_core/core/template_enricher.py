@@ -51,12 +51,11 @@ import httpx
 
 from flowsint_core.core.enricher_base import Enricher
 from flowsint_core.core.logger import Logger
+from flowsint_core.core.url_safety import SSRFError, validate_url_safe
 from flowsint_core.core.vault import VaultProtocol
 from flowsint_core.templates.loader.yaml_loader import (
-    SSRFError,
     TemplateRenderError,
     YamlLoader,
-    validate_url_safe,
 )
 from flowsint_core.templates.types import (
     Template,
@@ -396,7 +395,7 @@ class TemplateEnricher(Enricher):
 
         # Validate URL is safe (SSRF protection)
         try:
-            validate_url_safe(url)
+            await asyncio.to_thread(validate_url_safe, url)
         except SSRFError as e:
             Logger.info(
                 self.sketch_id,

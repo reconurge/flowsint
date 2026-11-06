@@ -21,6 +21,7 @@ def setup_test_environment(monkeypatch):
     monkeypatch.setenv("NEO4J_URI_BOLT", "bolt://127.0.0.1:7687")
     monkeypatch.setenv("NEO4J_USERNAME", "neo4j")
     monkeypatch.setenv("NEO4J_PASSWORD", "test-password")
+    monkeypatch.delenv("SSRF_ALLOWED_PRIVATE_HOSTS", raising=False)
 
 
 @pytest.fixture(autouse=True)

@@ -6,6 +6,7 @@ connection pooling and transaction management.
 """
 
 import os
+import re
 from threading import Lock
 from typing import Any, Dict, List, Optional
 
@@ -13,6 +14,9 @@ from dotenv import load_dotenv
 from neo4j import Driver, GraphDatabase
 
 load_dotenv()
+
+# Dynamic labels ($(...)) used by the repository need Neo4j 5.26.
+MIN_NEO4J_VERSION = (5, 26)
 
 
 class Neo4jConnection:
@@ -27,6 +31,7 @@ class Neo4jConnection:
     _instance: Optional["Neo4jConnection"] = None
     _lock: Lock = Lock()
     _driver: Optional[Driver] = None
+    _server_checked: bool = False
 
     def __new__(cls, uri: str = None, user: str = None, password: str = None):
         """
@@ -89,7 +94,22 @@ class Neo4jConnection:
         Returns:
             Neo4j Driver instance
         """
+        if not self._server_checked:
+            self._require_supported_server()
         return self._driver
+
+    def _require_supported_server(self) -> None:
+        with self._driver.session() as session:
+            record = session.run(
+                "CALL dbms.components() YIELD versions RETURN versions[0] AS version"
+            ).single()
+        version = record["version"]
+        if tuple(int(n) for n in re.findall(r"\d+", version)[:2]) < MIN_NEO4J_VERSION:
+            raise RuntimeError(
+                f"Flowsint needs Neo4j 5.26 or later, but the server runs {version}. "
+                "Upgrade Neo4j (with the bundled compose files: docker compose pull)."
+            )
+        self._server_checked = True
 
     def query(
         self, query: str, parameters: Dict[str, Any] = None
@@ -104,7 +124,7 @@ class Neo4jConnection:
         Returns:
             List of result records as dictionaries
         """
-        with self._driver.session() as session:
+        with self.get_driver().session() as session:
             cleaned_params = self._clean_parameters(parameters)
             result = session.run(query, cleaned_params)
             return result.data()
@@ -135,7 +155,7 @@ class Neo4jConnection:
             result = tx.run(query, cleaned_params)
             return result.data()
 
-        with self._driver.session() as session:
+        with self.get_driver().session() as session:
             return session.execute_write(_execute)
 
     def execute_batch(
@@ -159,7 +179,7 @@ class Neo4jConnection:
                 results.append(result.data())
             return results
 
-        with self._driver.session() as session:
+        with self.get_driver().session() as session:
             return session.execute_write(_execute_batch)
 
     def close(self) -> None:

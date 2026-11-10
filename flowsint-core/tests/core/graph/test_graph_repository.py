@@ -119,7 +119,7 @@ class TestBuildNodeQuery:
         query, params = repo._build_node_query(node_obj, sketch_id="sketch-1")
 
         assert "MERGE" in query
-        assert "domain" in query  # nodeType used as label
+        assert params["node_type"] == "domain"
         assert params["node_label"] == "example.com"
         assert params["sketch_id"] == "sketch-1"
         assert params["props"] == node_obj
@@ -143,9 +143,9 @@ class TestBuildRelationshipQuery:
 
         assert "MATCH" in query
         assert "MERGE" in query
-        assert "domain" in query
-        assert "ip" in query
-        assert "RESOLVES_TO" in query
+        assert params["from_type"] == "domain"
+        assert params["to_type"] == "ip"
+        assert params["rel_label"] == "RESOLVES_TO"
         assert params["from_label"] == "source.com"
         assert params["to_label"] == "1.1.1.1"
         assert params["sketch_id"] == "sketch-1"

@@ -227,7 +227,7 @@ class ImportService:
                 {
                     "from_element_id": node_element_ids[from_idx],
                     "to_element_id": node_element_ids[to_idx],
-                    "rel_label": edge.get("label", "RELATED_TO"),
+                    "rel_label": edge.get("label") or "RELATED_TO",
                 }
             )
 

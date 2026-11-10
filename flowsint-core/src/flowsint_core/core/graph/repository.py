@@ -120,7 +120,7 @@ class Neo4jGraphRepository:
         query = """
         MERGE (n:$($node_type) { nodeLabel: $node_label, sketch_id: $sketch_id })
         ON CREATE SET n.created_at = $created_at
-        SET n += $props
+        SET n += $props, n.sketch_id = $sketch_id
         SET n.deleted_at = null
         RETURN elementId(n) AS id
         """
@@ -154,7 +154,7 @@ class Neo4jGraphRepository:
         MATCH (to:$($to_type) {nodeLabel: $to_label, sketch_id: $sketch_id})
         WHERE to.deleted_at IS NULL
         MERGE (from)-[r:$($rel_label) {sketch_id: $sketch_id}]->(to)
-        SET r += $props
+        SET r += $props, r.sketch_id = $sketch_id
         SET r.deleted_at = null
         """
 
@@ -405,7 +405,7 @@ class Neo4jGraphRepository:
         query = """
         MATCH (n)
         WHERE elementId(n) = $element_id AND n.sketch_id = $sketch_id AND n.deleted_at IS NULL
-        SET n += $props
+        SET n += $props, n.sketch_id = $sketch_id
         RETURN elementId(n) AS id
         """
 
@@ -582,7 +582,7 @@ class Neo4jGraphRepository:
             DELETE r
             CREATE (a)-[r2:$($new_label)]->(b)
             SET r2 = old_props
-            SET r2 += $props
+            SET r2 += $props, r2.sketch_id = $sketch_id
             SET r2.deleted_at = null
             RETURN
                 elementId(r2) AS id,
@@ -593,7 +593,7 @@ class Neo4jGraphRepository:
             query = """
             MATCH ()-[r]->()
             WHERE elementId(r) = $element_id AND r.sketch_id = $sketch_id AND r.deleted_at IS NULL
-            SET r += $props
+            SET r += $props, r.sketch_id = $sketch_id
             RETURN
                 elementId(r) AS id,
                 type(r) AS type,

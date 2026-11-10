@@ -867,3 +867,24 @@ class TestContextManager:
         # Should have cleared, not flushed
         mock_connection.execute_batch.assert_not_called()
         assert len(repo._batch_operations) == 0
+
+
+def test_relationship_endpoints_are_bound_to_the_sketch():
+    connection = MagicMock()
+    Neo4jGraphRepository(neo4j_connection=connection).create_relationship_by_element_id(
+        "4:d:1", "4:d:2", "KNOWS", "s"
+    )
+    query = connection.query.call_args.args[0]
+    assert "a.sketch_id = $sketch_id" in query
+    assert "b.sketch_id = $sketch_id" in query
+
+
+def test_batch_edge_endpoints_are_bound_to_the_sketch():
+    connection = MagicMock()
+    Neo4jGraphRepository(neo4j_connection=connection).batch_create_edges_by_element_id(
+        [{"from_element_id": "4:d:1", "to_element_id": "4:d:2"}], "s"
+    )
+    [(query, params)] = connection.execute_batch.call_args.args[0]
+    assert "from.sketch_id = $sketch_id_0" in query
+    assert "to.sketch_id = $sketch_id_0" in query
+    assert params["sketch_id_0"] == "s"

@@ -361,8 +361,8 @@ class Neo4jGraphRepository:
                 )
 
                 query = f"""
-                MATCH (from) WHERE elementId(from) = $from_id_{idx}
-                MATCH (to) WHERE elementId(to) = $to_id_{idx}
+                MATCH (from) WHERE elementId(from) = $from_id_{idx} AND from.sketch_id = $sketch_id_{idx}
+                MATCH (to) WHERE elementId(to) = $to_id_{idx} AND to.sketch_id = $sketch_id_{idx}
                 MERGE (from)-[r:$($rel_type_{idx}) {rel_props}]->(to)
                 """
 
@@ -638,8 +638,8 @@ class Neo4jGraphRepository:
         rel_props = f"{{{props_str}}}"
 
         query = f"""
-        MATCH (a) WHERE elementId(a) = $from_id AND a.deleted_at IS NULL
-        MATCH (b) WHERE elementId(b) = $to_id AND b.deleted_at IS NULL
+        MATCH (a) WHERE elementId(a) = $from_id AND a.sketch_id = $sketch_id AND a.deleted_at IS NULL
+        MATCH (b) WHERE elementId(b) = $to_id AND b.sketch_id = $sketch_id AND b.deleted_at IS NULL
         MERGE (a)-[r:$($rel_label) {rel_props}]->(b)
         SET r.deleted_at = null
         RETURN properties(r) as rel

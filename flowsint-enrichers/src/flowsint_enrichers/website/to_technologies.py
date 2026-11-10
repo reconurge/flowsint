@@ -4,6 +4,7 @@ from tools.network.httpx import HttpxTool
 
 from flowsint_core.core.enricher_base import Enricher
 from flowsint_core.core.logger import Logger
+from flowsint_core.core.url_safety import validate_url_safe
 from flowsint_enrichers.registry import flowsint_enricher
 from flowsint_types.technology import Technology
 from flowsint_types.website import Website
@@ -80,6 +81,7 @@ class TechDetectEnricher(Enricher):
         for website in data:
             url = str(website.url)
             try:
+                validate_url_safe(url)
                 probes = httpx.launch(url, args=["-td"])
             except Exception as e:
                 Logger.error(

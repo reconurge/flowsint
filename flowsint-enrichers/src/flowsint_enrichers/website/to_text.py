@@ -4,6 +4,7 @@ import requests
 from bs4 import BeautifulSoup
 
 from flowsint_core.core.enricher_base import Enricher
+from flowsint_core.core.url_safety import safe_get
 from flowsint_enrichers.registry import flowsint_enricher
 from flowsint_types.phrase import Phrase
 from flowsint_types.website import Website
@@ -39,7 +40,7 @@ class WebsiteToText(Enricher):
 
     def _extract_text(self, website_url: str) -> str:
         try:
-            response = requests.get(website_url, timeout=8)
+            response = safe_get(str(website_url), timeout=8)
             response.raise_for_status()
             soup = BeautifulSoup(response.text, "html.parser")
             text = soup.get_text()

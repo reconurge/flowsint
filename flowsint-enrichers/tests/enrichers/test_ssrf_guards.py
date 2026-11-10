@@ -9,9 +9,13 @@ import pytest
 from flowsint_core.core.url_safety import SSRFError
 from flowsint_enrichers.crypto.to_nfts import CryptoWalletAddressToNFTs
 from flowsint_enrichers.crypto.to_transactions import CryptoWalletAddressToTransactions
+from flowsint_enrichers.domain.to_website import DomainToWebsiteEnricher
 from flowsint_enrichers.email.to_leaks import EmailToBreachesEnricher
 from flowsint_enrichers.n8n.connector import N8nConnector
+from flowsint_enrichers.website.to_text import WebsiteToText
+from flowsint_types.domain import Domain
 from flowsint_types.email import Email
+from flowsint_types.website import Website
 
 
 @pytest.fixture(autouse=True)
@@ -113,3 +117,30 @@ async def test_n8n_reaches_explicitly_allowed_private_host(
     await connector.async_init()
     assert await connector.scan(["value"]) == {"secret": "internal"}
     assert hits == ["/hook"]
+
+
+@pytest.mark.asyncio
+async def test_website_to_text_does_not_read_internal_page(internal_server):
+    port, hits = internal_server
+    enricher = WebsiteToText(sketch_id="s", scan_id="s")
+    results = await enricher.scan([Website(url=f"http://127.0.0.1:{port}/admin")])
+    assert results == []
+    assert hits == []
+
+
+@pytest.mark.asyncio
+async def test_to_website_falls_back_to_http_when_https_is_refused(monkeypatch):
+    def fake_get(url, **kwargs):
+        if url.startswith("https://"):
+            raise SSRFError("Blocked destination")
+        return MagicMock(status_code=200, headers={}, text="<title>t</title>")
+
+    monkeypatch.setattr("flowsint_enrichers.domain.to_website.safe_get", fake_get)
+    monkeypatch.setattr("flowsint_enrichers.domain.to_website.Logger", MagicMock())
+
+    [website] = await DomainToWebsiteEnricher(sketch_id="s", scan_id="s").scan(
+        [Domain(domain="example.com")]
+    )
+
+    assert str(website.url) == "http://example.com/"
+    assert website.active is True

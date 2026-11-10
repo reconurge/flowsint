@@ -5,6 +5,7 @@ from bs4 import BeautifulSoup
 
 from flowsint_core.core.enricher_base import Enricher
 from flowsint_core.core.logger import Logger
+from flowsint_core.core.url_safety import safe_get
 from flowsint_enrichers.registry import flowsint_enricher
 from flowsint_types.domain import Domain
 from flowsint_types.website import Website
@@ -102,7 +103,7 @@ class DomainToWebsiteEnricher(Enricher):
                 # Try HTTPS first
                 try:
                     https_url = f"https://{domain.domain}"
-                    response = requests.get(https_url, timeout=10, allow_redirects=True)
+                    response = safe_get(https_url, timeout=10)
 
                     if response.status_code < 400:
                         website_data["url"] = https_url
@@ -132,7 +133,7 @@ class DomainToWebsiteEnricher(Enricher):
                 # Try HTTP if HTTPS fails
                 try:
                     http_url = f"http://{domain.domain}"
-                    response = requests.get(http_url, timeout=10, allow_redirects=True)
+                    response = safe_get(http_url, timeout=10)
 
                     if response.status_code < 400:
                         website_data["url"] = http_url

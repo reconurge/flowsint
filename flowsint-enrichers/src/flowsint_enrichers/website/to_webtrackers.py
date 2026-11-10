@@ -4,6 +4,7 @@ from recontrack import TrackingCodeExtractor
 
 from flowsint_core.core.enricher_base import Enricher
 from flowsint_core.core.logger import Logger
+from flowsint_core.core.url_safety import validate_url_safe
 from flowsint_core.core.vault import VaultProtocol
 from flowsint_enrichers.registry import flowsint_enricher
 from flowsint_types.web_tracker import WebTracker
@@ -46,6 +47,7 @@ class WebsiteToWebtrackersEnricher(Enricher):
 
         for website in data:
             try:
+                validate_url_safe(str(website.url))
                 # Extract tracking codes from the website
                 extractor = TrackingCodeExtractor(str(website.url))
                 extractor.fetch()

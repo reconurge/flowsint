@@ -5,6 +5,7 @@ from reconspread import Crawler
 
 from flowsint_core.core.enricher_base import Enricher
 from flowsint_core.core.logger import Logger
+from flowsint_core.core.url_safety import validate_url_safe
 from flowsint_enrichers.registry import flowsint_enricher
 from flowsint_types.domain import Domain
 from flowsint_types.website import Website
@@ -44,6 +45,8 @@ class WebsiteToLinks(Enricher):
 
         for website in data:
             try:
+                # ponytail: checks the first URL only. Links it follows need an egress proxy.
+                validate_url_safe(str(website.url))
                 Logger.info(
                     self.sketch_id,
                     {"message": f"Starting reconspread crawl of {str(website.url)}"},

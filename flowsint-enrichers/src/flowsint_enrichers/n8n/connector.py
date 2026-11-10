@@ -289,7 +289,9 @@ Check Flowsint logs for detailed debugging information.
 
         try:
             async with aiohttp.ClientSession() as session:
-                async with session.post(url, headers=headers, json=payload) as response:
+                async with session.post(
+                    url, headers=headers, json=payload, allow_redirects=False
+                ) as response:
                     Logger.info(
                         self.sketch_id,
                         {

@@ -1,10 +1,10 @@
 import os
 from typing import Any, Dict, List, Optional
 
-import requests
 from dotenv import load_dotenv
 
 from flowsint_core.core.enricher_base import Enricher
+from flowsint_core.core.url_safety import safe_get
 from flowsint_core.core.vault import VaultProtocol
 from flowsint_enrichers.registry import flowsint_enricher
 from flowsint_types.wallet import CryptoNFT, CryptoWallet
@@ -102,7 +102,7 @@ class CryptoWalletAddressToNFTs(Enricher):
             "sort": "asc",
             "apikey": api_key,
         }
-        response = requests.get(api_url, params=params)
+        response = safe_get(api_url, params=params)
         data = response.json()
         results = data["result"]
         for tx in results:

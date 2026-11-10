@@ -8,6 +8,7 @@ from dotenv import load_dotenv
 
 from flowsint_core.core.enricher_base import Enricher
 from flowsint_core.core.logger import Logger
+from flowsint_core.core.url_safety import safe_get
 from flowsint_enrichers.registry import flowsint_enricher
 from flowsint_types.wallet import CryptoWallet, CryptoWalletTransaction
 
@@ -114,7 +115,7 @@ class CryptoWalletAddressToTransactions(Enricher):
             "apikey": api_key,
         }
         try:
-            response = requests.get(api_url, params=params)
+            response = safe_get(api_url, params=params)
 
             # Raise an exception for HTTP errors (4xx or 5xx status codes)
             response.raise_for_status()

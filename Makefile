@@ -16,16 +16,28 @@ COMPOSE_PROD   := docker compose -f docker-compose.prod.yml
 	regenerate-router \
 	lint lint-fix typecheck
 
-ENV_DIRS := . flowsint-api flowsint-core flowsint-app
+ENV_FILES := .env flowsint-api/.env flowsint-core/.env flowsint-app/.env
+# Shipped in .env.example until 1.2.13.
+PUBLISHED_AUTH_SECRET := superscretchangeitplz
 
 check-env:
 	@echo "Checking .env files..."
-	@for dir in $(ENV_DIRS); do \
-		env_file="$$dir/.env"; \
-		env_example="$(PROJECT_ROOT)/.env.example"; \
-		if [ ! -f "$$env_file" ]; then \
-			cp "$$env_example" "$$env_file"; \
-			echo "Created $$env_file"; \
+	@if [ ! -f .env ]; then \
+		grep -vE '^(AUTH_SECRET|MASTER_VAULT_KEY_V1)=' .env.example > .env; \
+		echo "AUTH_SECRET=$$(openssl rand -hex 32)" >> .env; \
+		echo "MASTER_VAULT_KEY_V1=base64:$$(openssl rand -base64 32)" >> .env; \
+		echo "Created .env with generated secrets"; \
+	fi
+	@secret=$$(openssl rand -hex 32); \
+	for f in $(ENV_FILES); do \
+		if [ ! -f "$$f" ]; then \
+			cp .env "$$f"; \
+			echo "Created $$f"; \
+		elif grep -qE '^AUTH_SECRET="?$(PUBLISHED_AUTH_SECRET)' "$$f"; then \
+			grep -v '^AUTH_SECRET=' "$$f" > "$$f.tmp"; \
+			echo "AUTH_SECRET=$$secret" >> "$$f.tmp"; \
+			mv "$$f.tmp" "$$f"; \
+			echo "Replaced the public AUTH_SECRET in $$f (users sign in again)"; \
 		fi; \
 	done
 

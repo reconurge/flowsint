@@ -1,4 +1,5 @@
 import base64
+import logging
 import os
 import uuid
 from datetime import UTC, datetime
@@ -14,6 +15,18 @@ from sqlalchemy.orm import Session
 from .models import Key
 
 load_dotenv()
+
+# Shipped in .env.example until 1.2.13. Replacing it makes the keys stored with
+# it unreadable, so warn instead of refusing to start.
+if (
+    os.getenv("MASTER_VAULT_KEY_V1")
+    == "base64:qnHTmwYb+uoygIw9MsRMY22vS5YPchY+QOi/E79GAvM="
+):
+    logging.getLogger(__name__).warning(
+        "MASTER_VAULT_KEY_V1 is the public example key: anyone with a copy of "
+        "the database can decrypt the stored API keys. Set your own key in .env, "
+        "then enter your API keys again."
+    )
 
 
 class VaultProtocol(Protocol):
@@ -34,7 +47,7 @@ class Vault(VaultProtocol):
         Retrieve the master key
         """
         raw = os.getenv(f"MASTER_VAULT_KEY_{self.version}")
-        if raw is None:
+        if not raw:
             raise ValueError(f"Missing master key {self.version}")
 
         if raw.startswith("base64:"):

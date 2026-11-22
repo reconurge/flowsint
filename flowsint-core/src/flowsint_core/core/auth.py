@@ -14,6 +14,12 @@ if not AUTH_SECRET:
     raise ValueError(
         "AUTH_SECRET environment variable is not set. Please set it in your .env file."
     )
+# Shipped in .env.example until 1.2.13: anyone can sign tokens with it.
+if AUTH_SECRET == "superscretchangeitplz":
+    raise ValueError(
+        "AUTH_SECRET is the public example value. Replace it in your .env file "
+        "with your own secret, for example the output of: openssl rand -hex 32"
+    )
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 60
 

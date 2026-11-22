@@ -7,6 +7,7 @@ import threading
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import httpx
 import pytest
 import requests
 
@@ -74,6 +75,26 @@ def test_allows_public_destination():
     with resolves_to("93.184.216.34"):
         assert validate_url_safe("https://example.com/") is None
     assert validate_url_safe("http://8.8.8.8/") is None
+
+
+def dns(table):
+    def getaddrinfo(host, *args, **kwargs):
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (table[host], 0))]
+
+    return patch("flowsint_core.core.url_safety.socket.getaddrinfo", getaddrinfo)
+
+
+def test_checks_the_name_http_clients_connect_to():
+    # IDNA 2003 (socket) spells faß as fass; httpx, aiohttp and requests use IDNA 2008.
+    table = {"fass.example": "93.184.216.34", "xn--fa-hia.example": "127.0.0.1"}
+    assert httpx.URL("http://faß.example/").raw_host == b"xn--fa-hia.example"
+    with dns(table), pytest.raises(SSRFError):
+        validate_url_safe("http://faß.example/")
+
+
+def test_allows_public_international_domain():
+    with dns({"xn--fa-hia.example": "93.184.216.34"}):
+        assert validate_url_safe("http://faß.example/") is None
 
 
 @pytest.fixture

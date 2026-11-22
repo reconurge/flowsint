@@ -5,6 +5,7 @@ import os
 import socket
 from urllib.parse import urlparse
 
+import idna
 import requests
 from requests.adapters import HTTPAdapter
 
@@ -30,9 +31,6 @@ def validate_url_safe(url: str) -> None:
     "host:port", exact match) skip the check, for operators who call their
     own internal services.
 
-    ponytail: checks then connects, so DNS rebinding stays possible. Closing
-    that needs an egress proxy, not more checks here.
-
     Raises:
         SSRFError: If the URL is malformed, unresolvable or not public
     """
@@ -50,6 +48,13 @@ def validate_url_safe(url: str) -> None:
         raise SSRFError("Blocked URL: no hostname")
     if parsed.scheme not in ("http", "https"):
         raise SSRFError(f"Blocked URL scheme: {parsed.scheme}")
+    if not hostname.isascii():
+        # Check the name HTTP clients connect to: they encode with IDNA 2008,
+        # the socket module with IDNA 2003, and the two can differ.
+        try:
+            hostname = idna.encode(hostname, uts46=True).decode("ascii")
+        except idna.IDNAError as e:
+            raise SSRFError("Blocked URL: invalid hostname") from e
 
     allowed = {
         e.strip().lower()

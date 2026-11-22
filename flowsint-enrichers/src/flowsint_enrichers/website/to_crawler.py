@@ -54,7 +54,7 @@ class WebsiteToCrawler(Enricher):
 
         for website in data:
             try:
-                # ponytail: checks the first URL only. Links it follows need an egress proxy.
+                # Validates the starting URL.
                 validate_url_safe(str(website.url))
                 Logger.info(
                     self.sketch_id,

@@ -58,7 +58,7 @@ function RelationshipItem({
   })
 
   const handleNodeClickSource = useCallback(() => {
-    // onNodeClick(relationship.source)
+    onNodeClick(relationship.source)
   }, [onNodeClick, relationship.source])
   const handleNodeClickTarget = useCallback(() => {
     onNodeClick(relationship.target)

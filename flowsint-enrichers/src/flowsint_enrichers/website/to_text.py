@@ -1,4 +1,4 @@
-from typing import List
+from typing import List, Optional
 
 import requests
 from bs4 import BeautifulSoup
@@ -38,7 +38,7 @@ class WebsiteToText(Enricher):
                 results.append(phrase_obj)
         return results
 
-    def _extract_text(self, website_url: str) -> str:
+    def _extract_text(self, website_url: str) -> Optional[str]:
         try:
             response = safe_get(str(website_url), timeout=8)
             response.raise_for_status()

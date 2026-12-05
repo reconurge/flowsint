@@ -1,4 +1,4 @@
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 from urllib.parse import urlparse
 
 from pydantic import BaseModel
@@ -158,8 +158,8 @@ class WebsiteToCrawler(Enricher):
         return results
 
     def postprocess(
-        self, results: List[OutputType], original_input: List[InputType]
-    ) -> List[OutputType]:
+        self, results: List[Dict[str, Any]], original_input: List[InputType]
+    ) -> List[Dict[str, Any]]:
         # Create Neo4j relationships between websites and their corresponding emails and phones
         for input_website, result in zip(original_input, results):
             website_url = str(input_website.url)

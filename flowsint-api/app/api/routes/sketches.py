@@ -1,4 +1,4 @@
-from typing import Any, Dict, List, Literal, Optional
+from typing import Any, Dict, List, Literal, Optional, Union
 from uuid import UUID
 
 from fastapi import (
@@ -18,7 +18,7 @@ from app.api.deps import get_current_user
 from app.api.schemas.sketch import SketchCreate, SketchRead, SketchUpdate
 from app.api.sketch_utils import update_sketch_timestamp
 from flowsint_core.core.graph import GraphNode, create_graph_service
-from flowsint_core.core.models import Profile
+from flowsint_core.core.models import Profile, Sketch
 from flowsint_core.core.postgre_db import get_db
 from flowsint_core.core.services import (
     DatabaseError,
@@ -116,7 +116,7 @@ def create_sketch(
     data: SketchCreate,
     db: Session = Depends(get_db),
     current_user: Profile = Depends(get_current_user),
-):
+) -> Sketch:
     service = create_sketch_service(db)
     try:
         sketch_data = data.model_dump()
@@ -135,17 +135,18 @@ def create_sketch(
 @router.get("", response_model=List[SketchRead])
 def list_sketches(
     db: Session = Depends(get_db), current_user: Profile = Depends(get_current_user)
-):
+) -> List[Sketch]:
     service = create_sketch_service(db)
-    return service.list_sketches(current_user.id)
+    result: List[Sketch] = service.list_sketches(current_user.id)
+    return result
 
 
-@router.get("/{sketch_id}")
+@router.get("/{sketch_id}", response_model=None)
 def get_sketch_by_id(
     sketch_id: UUID,
     db: Session = Depends(get_db),
     current_user: Profile = Depends(get_current_user),
-):
+) -> Sketch:
     service = create_sketch_service(db)
     try:
         return service.get_by_id(sketch_id, current_user.id)
@@ -161,7 +162,7 @@ def update_sketch(
     payload: SketchUpdate,
     db: Session = Depends(get_db),
     current_user: Profile = Depends(get_current_user),
-):
+) -> Sketch:
     service = create_sketch_service(db)
     try:
         return service.update(
@@ -178,7 +179,7 @@ def delete_sketch(
     id: UUID,
     db: Session = Depends(get_db),
     current_user: Profile = Depends(get_current_user),
-):
+) -> None:
     service = create_sketch_service(db)
     try:
         service.delete(id, current_user.id)
@@ -190,24 +191,27 @@ def delete_sketch(
         raise HTTPException(status_code=500, detail="Failed to clean up graph data")
 
 
-@router.get("/{sketch_id}/graph")
+@router.get("/{sketch_id}/graph", response_model=None)
 async def get_sketch_nodes(
     sketch_id: str,
     format: str | None = None,
     db: Session = Depends(get_db),
     current_user: Profile = Depends(get_current_user),
-):
+) -> Union[Dict[str, Any], List[Dict[str, Any]]]:
     """Get the nodes and edges for a sketch."""
     service = create_sketch_service(db)
     try:
-        return service.get_graph(UUID(sketch_id), current_user.id, format)
+        result: Union[Dict[str, Any], List[Dict[str, Any]]] = service.get_graph(
+            UUID(sketch_id), current_user.id, format
+        )
+        return result
     except NotFoundError:
         raise HTTPException(status_code=404, detail="Graph not found")
     except PermissionDeniedError:
         raise HTTPException(status_code=403, detail="Forbidden")
 
 
-@router.post("/{sketch_id}/nodes/add")
+@router.post("/{sketch_id}/nodes/add", response_model=None)
 @update_sketch_timestamp
 def add_node(
     sketch_id: str,
@@ -215,10 +219,13 @@ def add_node(
     background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     current_user: Profile = Depends(get_current_user),
-):
+) -> Dict[str, Any]:
     service = create_sketch_service(db)
     try:
-        return service.add_node(UUID(sketch_id), current_user.id, node)
+        result: Dict[str, Any] = service.add_node(
+            UUID(sketch_id), current_user.id, node
+        )
+        return result
     except NotFoundError:
         raise HTTPException(status_code=404, detail="Sketch not found")
     except PermissionDeniedError:
@@ -229,7 +236,7 @@ def add_node(
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@router.post("/{sketch_id}/relations/add")
+@router.post("/{sketch_id}/relations/add", response_model=None)
 @update_sketch_timestamp
 def add_edge(
     sketch_id: str,
@@ -237,16 +244,17 @@ def add_edge(
     background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     current_user: Profile = Depends(get_current_user),
-):
+) -> Dict[str, Any]:
     service = create_sketch_service(db)
     try:
-        return service.add_relationship(
+        result: Dict[str, Any] = service.add_relationship(
             UUID(sketch_id),
             current_user.id,
             relation.source,
             relation.target,
             relation.label,
         )
+        return result
     except NotFoundError:
         raise HTTPException(status_code=404, detail="Sketch not found")
     except PermissionDeniedError:
@@ -257,7 +265,7 @@ def add_edge(
         raise HTTPException(status_code=500, detail="Failed to create edge")
 
 
-@router.put("/{sketch_id}/nodes/edit")
+@router.put("/{sketch_id}/nodes/edit", response_model=None)
 @update_sketch_timestamp
 def edit_node(
     sketch_id: str,
@@ -265,12 +273,13 @@ def edit_node(
     background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     current_user: Profile = Depends(get_current_user),
-):
+) -> Dict[str, Any]:
     service = create_sketch_service(db)
     try:
-        return service.update_node(
+        result: Dict[str, Any] = service.update_node(
             UUID(sketch_id), current_user.id, node_edit.nodeId, node_edit.updates
         )
+        return result
     except NotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e))
     except PermissionDeniedError:
@@ -279,7 +288,7 @@ def edit_node(
         raise HTTPException(status_code=500, detail="Failed to update node")
 
 
-@router.put("/{sketch_id}/nodes/positions")
+@router.put("/{sketch_id}/nodes/positions", response_model=None)
 @update_sketch_timestamp
 def update_node_positions(
     sketch_id: str,
@@ -287,14 +296,15 @@ def update_node_positions(
     background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     current_user: Profile = Depends(get_current_user),
-):
+) -> Dict[str, Any]:
     """Update positions (x, y) for multiple nodes in batch."""
     service = create_sketch_service(db)
     try:
         positions = [pos.model_dump() for pos in data.positions]
-        return service.update_node_positions(
+        result: Dict[str, Any] = service.update_node_positions(
             UUID(sketch_id), current_user.id, positions
         )
+        return result
     except NotFoundError:
         raise HTTPException(status_code=404, detail="Sketch not found")
     except PermissionDeniedError:
@@ -303,7 +313,7 @@ def update_node_positions(
         raise HTTPException(status_code=500, detail="Failed to update node positions")
 
 
-@router.delete("/{sketch_id}/nodes")
+@router.delete("/{sketch_id}/nodes", response_model=None)
 @update_sketch_timestamp
 def delete_nodes(
     sketch_id: str,
@@ -311,10 +321,13 @@ def delete_nodes(
     background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     current_user: Profile = Depends(get_current_user),
-):
+) -> Dict[str, Any]:
     service = create_sketch_service(db)
     try:
-        return service.delete_nodes(UUID(sketch_id), current_user.id, nodes.nodeIds)
+        result: Dict[str, Any] = service.delete_nodes(
+            UUID(sketch_id), current_user.id, nodes.nodeIds
+        )
+        return result
     except NotFoundError:
         raise HTTPException(status_code=404, detail="Sketch not found")
     except PermissionDeniedError:
@@ -323,7 +336,7 @@ def delete_nodes(
         raise HTTPException(status_code=500, detail="Failed to delete nodes")
 
 
-@router.delete("/{sketch_id}/relationships")
+@router.delete("/{sketch_id}/relationships", response_model=None)
 @update_sketch_timestamp
 def delete_relationships(
     sketch_id: str,
@@ -331,12 +344,13 @@ def delete_relationships(
     background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     current_user: Profile = Depends(get_current_user),
-):
+) -> Dict[str, Any]:
     service = create_sketch_service(db)
     try:
-        return service.delete_relationships(
+        result: Dict[str, Any] = service.delete_relationships(
             UUID(sketch_id), current_user.id, relationships.relationshipIds
         )
+        return result
     except NotFoundError:
         raise HTTPException(status_code=404, detail="Sketch not found")
     except PermissionDeniedError:
@@ -345,7 +359,7 @@ def delete_relationships(
         raise HTTPException(status_code=500, detail="Failed to delete relationships")
 
 
-@router.put("/{sketch_id}/relationships/edit")
+@router.put("/{sketch_id}/relationships/edit", response_model=None)
 @update_sketch_timestamp
 def edit_relationship(
     sketch_id: str,
@@ -353,15 +367,16 @@ def edit_relationship(
     background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     current_user: Profile = Depends(get_current_user),
-):
+) -> Dict[str, Any]:
     service = create_sketch_service(db)
     try:
-        return service.update_relationship(
+        result: Dict[str, Any] = service.update_relationship(
             UUID(sketch_id),
             current_user.id,
             relationship_edit.relationshipId,
             relationship_edit.data,
         )
+        return result
     except NotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e))
     except PermissionDeniedError:
@@ -370,7 +385,7 @@ def edit_relationship(
         raise HTTPException(status_code=500, detail="Failed to update relationship")
 
 
-@router.post("/{sketch_id}/nodes/merge")
+@router.post("/{sketch_id}/nodes/merge", response_model=None)
 @update_sketch_timestamp
 def merge_nodes(
     sketch_id: str,
@@ -379,13 +394,14 @@ def merge_nodes(
     background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     current_user: Profile = Depends(get_current_user),
-):
+) -> Dict[str, Any]:
     service = create_sketch_service(db)
     try:
         node_data = newNode.data.model_dump() if newNode.data else {}
-        return service.merge_nodes(
+        result: Dict[str, Any] = service.merge_nodes(
             UUID(sketch_id), current_user.id, oldNodes, newNode.id, node_data
         )
+        return result
     except NotFoundError:
         raise HTTPException(status_code=404, detail="Sketch not found")
     except PermissionDeniedError:
@@ -396,16 +412,19 @@ def merge_nodes(
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@router.get("/{sketch_id}/nodes/{node_id}")
+@router.get("/{sketch_id}/nodes/{node_id}", response_model=None)
 def get_related_nodes(
     sketch_id: str,
     node_id: str,
     db: Session = Depends(get_db),
     current_user: Profile = Depends(get_current_user),
-):
+) -> Dict[str, Any]:
     service = create_sketch_service(db)
     try:
-        return service.get_neighbors(UUID(sketch_id), current_user.id, node_id)
+        result: Dict[str, Any] = service.get_neighbors(
+            UUID(sketch_id), current_user.id, node_id
+        )
+        return result
     except NotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e))
     except PermissionDeniedError:
@@ -420,7 +439,7 @@ async def analyze_import_file(
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
     current_user: Profile = Depends(get_current_user),
-):
+) -> Optional[FileParseResult]:
     """Analyze an uploaded TXT or JSON file for import."""
     service = create_sketch_service(db)
     try:
@@ -468,7 +487,7 @@ async def execute_import(
     background_tasks: BackgroundTasks = BackgroundTasks(),
     db: Session = Depends(get_db),
     current_user: Profile = Depends(get_current_user),
-):
+) -> ImportExecuteResponse:
     """Execute the import of entities into the sketch."""
     import json
 
@@ -527,17 +546,20 @@ async def execute_import(
     )
 
 
-@router.get("/{id}/export")
+@router.get("/{id}/export", response_model=None)
 async def export_sketch(
     id: str,
     format: str = "json",
     db: Session = Depends(get_db),
     current_user: Profile = Depends(get_current_user),
-):
+) -> Dict[str, Any]:
     """Export the sketch in the specified format."""
     service = create_sketch_service(db)
     try:
-        return service.export_sketch(UUID(id), current_user.id, format)
+        result: Dict[str, Any] = service.export_sketch(
+            UUID(id), current_user.id, format
+        )
+        return result
     except NotFoundError:
         raise HTTPException(status_code=404, detail="Sketch not found")
     except PermissionDeniedError:

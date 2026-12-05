@@ -73,7 +73,7 @@ class WebsiteToLinks(Enricher):
                 external_urls = []
                 external_domains = set()
 
-                def url_handler(url, is_external=False):
+                def url_handler(url: str, is_external: bool = False) -> None:
                     """Custom callback to handle URLs as they're discovered."""
                     if is_external:
                         external_urls.append(url)

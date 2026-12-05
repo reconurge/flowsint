@@ -80,7 +80,7 @@ class WebsiteToWebtrackersEnricher(Enricher):
         # Create Neo4j relationships between websites and their corresponding trackers
         if self._graph_service:
             # Group trackers by website using the mapping we created during scan
-            website_trackers = {}
+            website_trackers: Dict[str, List[WebTracker]] = {}
             for tracker, website in self.tracker_website_mapping:
                 website_url = str(website.url)
                 if website_url not in website_trackers:

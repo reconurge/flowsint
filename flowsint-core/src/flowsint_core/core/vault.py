@@ -71,7 +71,7 @@ class Vault(VaultProtocol):
         master_key = self._get_master_key()
         return hkdf.derive(master_key)
 
-    def _encrypt_key(self, plaintext: str):
+    def _encrypt_key(self, plaintext: str) -> dict[str, bytes]:
         """
         Encrypts a secret with AES-256-GCM + HKDF.
         Returns iv, salt, ciphertext+tag, key version.
@@ -100,12 +100,12 @@ class Vault(VaultProtocol):
         Decrypts a secret stored in db.
         """
         master = self._get_master_key()
-        data_key = self._derive_user_data_key(master, row.get("salt"))
+        data_key = self._derive_user_data_key(master, row["salt"])
 
         aesgcm = AESGCM(data_key)
         plaintext = aesgcm.decrypt(
-            row.get("iv"),
-            row.get("ciphertext"),
+            row["iv"],
+            row["ciphertext"],
             str(self.owner_id).encode("utf-8"),
         )
         return plaintext.decode("utf-8")

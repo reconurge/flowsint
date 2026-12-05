@@ -2,7 +2,7 @@
   "name": "flowsint-app",
   "productName": "Flowsint",
   "license": "Apache-2.0",
-  "version": "1.2.12",
+  "version": "1.2.14",
   "type": "module",
   "description": "Graph analysis and intelligence platform to help you discover hidden relationships and insights.",
   "author": "DexterMorgan",

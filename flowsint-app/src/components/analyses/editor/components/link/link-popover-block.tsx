@@ -2,6 +2,7 @@ import * as React from 'react'
 import { Separator } from '@/components/ui/separator'
 import { ToolbarButton } from '../toolbar-button'
 import { Copy, ExternalLink, Unlink } from 'lucide-react'
+import { isAllowedUri } from '@tiptap/extension-link'
 
 interface LinkPopoverBlockProps {
   url: string
@@ -27,7 +28,7 @@ export const LinkPopoverBlock: React.FC<LinkPopoverBlockProps> = ({ url, onClear
   )
 
   const handleOpenLink = React.useCallback(() => {
-    window.open(url, '_blank', 'noopener,noreferrer')
+    if (isAllowedUri(url)) window.open(url, '_blank', 'noopener,noreferrer')
   }, [url])
 
   return (

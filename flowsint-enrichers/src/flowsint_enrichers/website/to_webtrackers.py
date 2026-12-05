@@ -4,6 +4,7 @@ from recontrack import TrackingCodeExtractor
 
 from flowsint_core.core.enricher_base import Enricher
 from flowsint_core.core.logger import Logger
+from flowsint_core.core.url_safety import validate_url_safe
 from flowsint_core.core.vault import VaultProtocol
 from flowsint_enrichers.registry import flowsint_enricher
 from flowsint_types.web_tracker import WebTracker
@@ -46,6 +47,7 @@ class WebsiteToWebtrackersEnricher(Enricher):
 
         for website in data:
             try:
+                validate_url_safe(str(website.url))
                 # Extract tracking codes from the website
                 extractor = TrackingCodeExtractor(str(website.url))
                 extractor.fetch()
@@ -78,7 +80,7 @@ class WebsiteToWebtrackersEnricher(Enricher):
         # Create Neo4j relationships between websites and their corresponding trackers
         if self._graph_service:
             # Group trackers by website using the mapping we created during scan
-            website_trackers = {}
+            website_trackers: Dict[str, List[WebTracker]] = {}
             for tracker, website in self.tracker_website_mapping:
                 website_url = str(website.url)
                 if website_url not in website_trackers:

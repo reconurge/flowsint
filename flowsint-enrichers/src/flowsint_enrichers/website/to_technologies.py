@@ -4,6 +4,8 @@ from tools.network.httpx import HttpxTool
 
 from flowsint_core.core.enricher_base import Enricher
 from flowsint_core.core.logger import Logger
+from flowsint_core.core.url_safety import validate_url_safe
+from flowsint_core.core.vault import VaultProtocol
 from flowsint_enrichers.registry import flowsint_enricher
 from flowsint_types.technology import Technology
 from flowsint_types.website import Website
@@ -20,10 +22,10 @@ class TechDetectEnricher(Enricher):
         self,
         sketch_id: Optional[str] = None,
         scan_id: Optional[str] = None,
-        vault=None,
+        vault: Optional[VaultProtocol] = None,
         params: Optional[Dict[str, Any]] = None,
-        **kwargs,
-    ):
+        **kwargs: Any,
+    ) -> None:
         super().__init__(
             sketch_id=sketch_id,
             scan_id=scan_id,
@@ -80,6 +82,7 @@ class TechDetectEnricher(Enricher):
         for website in data:
             url = str(website.url)
             try:
+                validate_url_safe(url)
                 probes = httpx.launch(url, args=["-td"])
             except Exception as e:
                 Logger.error(
@@ -109,7 +112,9 @@ class TechDetectEnricher(Enricher):
         return results
 
     def postprocess(
-        self, results: List[OutputType], original_input: List[InputType] = None
+        self,
+        results: List[OutputType],
+        original_input: Optional[List[InputType]] = None,
     ) -> List[OutputType]:
         for tech in results:
             if not self._graph_service:

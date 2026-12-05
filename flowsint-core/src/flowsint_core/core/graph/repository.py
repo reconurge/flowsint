@@ -111,15 +111,16 @@ class Neo4jGraphRepository:
         # paramètres Neo4j
         params = {
             "props": node_obj,  # flat with keys containing "."
+            "node_type": node_type,
             "node_label": node_label,
             "sketch_id": sketch_id,
             "created_at": datetime.now(timezone.utc).isoformat(),
         }
 
-        query = f"""
-        MERGE (n:{node_type} {{ nodeLabel: $node_label, sketch_id: $sketch_id }})
+        query = """
+        MERGE (n:$($node_type) { nodeLabel: $node_label, sketch_id: $sketch_id })
         ON CREATE SET n.created_at = $created_at
-        SET n += $props
+        SET n += $props, n.sketch_id = $sketch_id
         SET n.deleted_at = null
         RETURN elementId(n) AS id
         """
@@ -138,19 +139,22 @@ class Neo4jGraphRepository:
         rel_label = rel_obj["rel_label"]
 
         params = {
+            "from_type": from_type,
+            "to_type": to_type,
+            "rel_label": rel_label,
             "from_label": from_label,
             "to_label": to_label,
             "sketch_id": sketch_id,
             "props": rel_obj,
         }
 
-        query = f"""
-        MATCH (from:{from_type} {{nodeLabel: $from_label, sketch_id: $sketch_id}})
+        query = """
+        MATCH (from:$($from_type) {nodeLabel: $from_label, sketch_id: $sketch_id})
         WHERE from.deleted_at IS NULL
-        MATCH (to:{to_type} {{nodeLabel: $to_label, sketch_id: $sketch_id}})
+        MATCH (to:$($to_type) {nodeLabel: $to_label, sketch_id: $sketch_id})
         WHERE to.deleted_at IS NULL
-        MERGE (from)-[r:{rel_label} {{sketch_id: $sketch_id}}]->(to)
-        SET r += $props
+        MERGE (from)-[r:$($rel_label) {sketch_id: $sketch_id}]->(to)
+        SET r += $props, r.sketch_id = $sketch_id
         SET r.deleted_at = null
         """
 
@@ -340,7 +344,7 @@ class Neo4jGraphRepository:
             try:
                 from_element_id = edge.get("from_element_id")
                 to_element_id = edge.get("to_element_id")
-                rel_label = edge.get("rel_label", "RELATED_TO")
+                rel_label = edge.get("rel_label") or "RELATED_TO"
 
                 if not from_element_id or not to_element_id:
                     errors.append(
@@ -357,15 +361,16 @@ class Neo4jGraphRepository:
                 )
 
                 query = f"""
-                MATCH (from) WHERE elementId(from) = $from_id_{idx}
-                MATCH (to) WHERE elementId(to) = $to_id_{idx}
-                MERGE (from)-[r:`{rel_label}` {rel_props}]->(to)
+                MATCH (from) WHERE elementId(from) = $from_id_{idx} AND from.sketch_id = $sketch_id_{idx}
+                MATCH (to) WHERE elementId(to) = $to_id_{idx} AND to.sketch_id = $sketch_id_{idx}
+                MERGE (from)-[r:$($rel_type_{idx}) {rel_props}]->(to)
                 """
 
                 # Build params with unique keys for batch execution
                 params = {
                     f"from_id_{idx}": from_element_id,
                     f"to_id_{idx}": to_element_id,
+                    f"rel_type_{idx}": rel_label,
                 }
                 # Add serialized properties with index suffix
                 for k, v in edge.items():
@@ -400,7 +405,7 @@ class Neo4jGraphRepository:
         query = """
         MATCH (n)
         WHERE elementId(n) = $element_id AND n.sketch_id = $sketch_id AND n.deleted_at IS NULL
-        SET n += $props
+        SET n += $props, n.sketch_id = $sketch_id
         RETURN elementId(n) AS id
         """
 
@@ -570,14 +575,14 @@ class Neo4jGraphRepository:
         if new_label:
             # Neo4j relationship types are immutable, so we need to
             # delete the old relationship and create a new one with the new type.
-            query = f"""
+            query = """
             MATCH (a)-[r]->(b)
             WHERE elementId(r) = $element_id AND r.sketch_id = $sketch_id AND r.deleted_at IS NULL
             WITH a, b, r, properties(r) AS old_props
             DELETE r
-            CREATE (a)-[r2:`{new_label}`]->(b)
+            CREATE (a)-[r2:$($new_label)]->(b)
             SET r2 = old_props
-            SET r2 += $props
+            SET r2 += $props, r2.sketch_id = $sketch_id
             SET r2.deleted_at = null
             RETURN
                 elementId(r2) AS id,
@@ -588,7 +593,7 @@ class Neo4jGraphRepository:
             query = """
             MATCH ()-[r]->()
             WHERE elementId(r) = $element_id AND r.sketch_id = $sketch_id AND r.deleted_at IS NULL
-            SET r += $props
+            SET r += $props, r.sketch_id = $sketch_id
             RETURN
                 elementId(r) AS id,
                 type(r) AS type,
@@ -598,6 +603,7 @@ class Neo4jGraphRepository:
         params = {
             "element_id": element_id,
             "sketch_id": sketch_id,
+            "new_label": new_label,
             "props": rel_obj,
         }
 
@@ -632,9 +638,9 @@ class Neo4jGraphRepository:
         rel_props = f"{{{props_str}}}"
 
         query = f"""
-        MATCH (a) WHERE elementId(a) = $from_id AND a.deleted_at IS NULL
-        MATCH (b) WHERE elementId(b) = $to_id AND b.deleted_at IS NULL
-        MERGE (a)-[r:`{rel_label}` {rel_props}]->(b)
+        MATCH (a) WHERE elementId(a) = $from_id AND a.sketch_id = $sketch_id AND a.deleted_at IS NULL
+        MATCH (b) WHERE elementId(b) = $to_id AND b.sketch_id = $sketch_id AND b.deleted_at IS NULL
+        MERGE (a)-[r:$($rel_label) {rel_props}]->(b)
         SET r.deleted_at = null
         RETURN properties(r) as rel
         """
@@ -642,6 +648,7 @@ class Neo4jGraphRepository:
         params = {
             "from_id": from_element_id,
             "to_id": to_element_id,
+            "rel_label": rel_label,
             "sketch_id": sketch_id,
         }
 
@@ -749,6 +756,7 @@ class Neo4jGraphRepository:
         node_type = new_node_data.get("type", "Node")
         properties = {}
         properties["sketch_id"] = sketch_id
+        params: Dict[str, Any]
 
         is_reusing_node = new_node_id and new_node_id in old_node_ids
 
@@ -763,18 +771,18 @@ class Neo4jGraphRepository:
             params = {"nodeId": new_node_id, "sketch_id": sketch_id, **properties}
         else:
             properties["created_at"] = datetime.now(timezone.utc).isoformat()
-            create_query = f"""
-            CREATE (n:`{node_type}`)
+            create_query = """
+            CREATE (n:$($node_type))
             SET n = $properties
             RETURN elementId(n) as newElementId
             """
-            params = {"properties": properties}
+            params = {"node_type": node_type, "properties": properties}
 
         result = self._connection.query(create_query, params)
         if not result:
             return None
 
-        new_node_element_id = result[0]["newElementId"]
+        new_node_element_id: str = result[0]["newElementId"]
 
         copy_relationships_query = """
         MATCH (new) WHERE elementId(new) = $newElementId
@@ -977,11 +985,11 @@ class Neo4jGraphRepository:
             record = result.single()
             return record["total"] if record else 0
 
-    def __enter__(self):
+    def __enter__(self) -> "Neo4jGraphRepository":
         """Context manager entry."""
         return self
 
-    def __exit__(self, exc_type, exc_val, exc_tb):
+    def __exit__(self, exc_type: Any, exc_val: Any, exc_tb: Any) -> None:
         """Context manager exit - auto-flush batch."""
         if exc_type is None:
             self.flush_batch()

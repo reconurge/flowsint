@@ -6,13 +6,17 @@ connection pooling and transaction management.
 """
 
 import os
+import re
 from threading import Lock
 from typing import Any, Dict, List, Optional
 
 from dotenv import load_dotenv
-from neo4j import Driver, GraphDatabase
+from neo4j import Driver, GraphDatabase, ManagedTransaction
 
 load_dotenv()
+
+# Dynamic labels ($(...)) used by the repository need Neo4j 5.26.
+MIN_NEO4J_VERSION = (5, 26)
 
 
 class Neo4jConnection:
@@ -27,8 +31,14 @@ class Neo4jConnection:
     _instance: Optional["Neo4jConnection"] = None
     _lock: Lock = Lock()
     _driver: Optional[Driver] = None
+    _server_checked: bool = False
 
-    def __new__(cls, uri: str = None, user: str = None, password: str = None):
+    def __new__(
+        cls,
+        uri: Optional[str] = None,
+        user: Optional[str] = None,
+        password: Optional[str] = None,
+    ) -> "Neo4jConnection":
         """
         Create or return the singleton instance.
 
@@ -41,7 +51,12 @@ class Neo4jConnection:
                     cls._instance = instance
         return cls._instance
 
-    def __init__(self, uri: str = None, user: str = None, password: str = None):
+    def __init__(
+        self,
+        uri: Optional[str] = None,
+        user: Optional[str] = None,
+        password: Optional[str] = None,
+    ) -> None:
         """
         Initialize the Neo4j connection (only once).
 
@@ -89,10 +104,30 @@ class Neo4jConnection:
         Returns:
             Neo4j Driver instance
         """
+        if not self._server_checked:
+            self._require_supported_server()
+        return self._open_driver()
+
+    def _open_driver(self) -> Driver:
+        if self._driver is None:
+            raise RuntimeError("The Neo4j connection is closed")
         return self._driver
 
+    def _require_supported_server(self) -> None:
+        with self._open_driver().session() as session:
+            record = session.run(
+                "CALL dbms.components() YIELD versions RETURN versions[0] AS version"
+            ).single(strict=True)
+        version = record["version"]
+        if tuple(int(n) for n in re.findall(r"\d+", version)[:2]) < MIN_NEO4J_VERSION:
+            raise RuntimeError(
+                f"Flowsint needs Neo4j 5.26 or later, but the server runs {version}. "
+                "Upgrade Neo4j (with the bundled compose files: docker compose pull)."
+            )
+        self._server_checked = True
+
     def query(
-        self, query: str, parameters: Dict[str, Any] = None
+        self, query: str, parameters: Optional[Dict[str, Any]] = None
     ) -> List[Dict[str, Any]]:
         """
         Execute a single query.
@@ -104,20 +139,20 @@ class Neo4jConnection:
         Returns:
             List of result records as dictionaries
         """
-        with self._driver.session() as session:
+        with self.get_driver().session() as session:
             cleaned_params = self._clean_parameters(parameters)
             result = session.run(query, cleaned_params)
             return result.data()
 
     @staticmethod
-    def _clean_parameters(parameters: Dict[str, Any]) -> Dict[str, Any]:
+    def _clean_parameters(parameters: Optional[Dict[str, Any]]) -> Dict[str, Any]:
         """Remove None keys from parameters dict to avoid Neo4j errors."""
         if not parameters:
             return {}
         return {k: v for k, v in parameters.items() if k is not None}
 
     def execute_write(
-        self, query: str, parameters: Dict[str, Any] = None
+        self, query: str, parameters: Optional[Dict[str, Any]] = None
     ) -> List[Dict[str, Any]]:
         """
         Execute a write query within a write transaction.
@@ -130,12 +165,12 @@ class Neo4jConnection:
             List of result records as dictionaries
         """
 
-        def _execute(tx):
+        def _execute(tx: ManagedTransaction) -> List[Dict[str, Any]]:
             cleaned_params = self._clean_parameters(parameters)
             result = tx.run(query, cleaned_params)
             return result.data()
 
-        with self._driver.session() as session:
+        with self.get_driver().session() as session:
             return session.execute_write(_execute)
 
     def execute_batch(
@@ -151,7 +186,7 @@ class Neo4jConnection:
             List of results, one for each query
         """
 
-        def _execute_batch(tx):
+        def _execute_batch(tx: ManagedTransaction) -> List[List[Dict[str, Any]]]:
             results = []
             for query, params in queries:
                 cleaned_params = self._clean_parameters(params)
@@ -159,7 +194,7 @@ class Neo4jConnection:
                 results.append(result.data())
             return results
 
-        with self._driver.session() as session:
+        with self.get_driver().session() as session:
             return session.execute_write(_execute_batch)
 
     def close(self) -> None:
@@ -176,9 +211,9 @@ class Neo4jConnection:
             True if connection is successful, False otherwise
         """
         try:
-            with self._driver.session() as session:
+            with self._open_driver().session() as session:
                 result = session.run("RETURN 1")
-                return result.single()[0] == 1
+                return bool(result.single(strict=True)[0] == 1)
         except Exception:
             return False
 
@@ -202,7 +237,8 @@ try:
     USERNAME = os.getenv("NEO4J_USERNAME")
     PASSWORD = os.getenv("NEO4J_PASSWORD")
 
-    if all([URI, USERNAME, PASSWORD]):
+    neo4j_connection: Optional[Neo4jConnection]
+    if URI and USERNAME and PASSWORD:
         neo4j_connection = Neo4jConnection(URI, USERNAME, PASSWORD)
     else:
         # Don't create instance if credentials are missing

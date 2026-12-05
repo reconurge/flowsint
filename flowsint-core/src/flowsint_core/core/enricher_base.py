@@ -1,3 +1,4 @@
+import asyncio
 from abc import ABC, abstractmethod
 from typing import Any, Dict, List, Optional, Type
 
@@ -9,6 +10,7 @@ from flowsint_types import FlowsintType
 from ..utils import resolve_type
 from .graph import GraphService, create_graph_service
 from .logger import Logger
+from .url_safety import validate_url_safe
 from .vault import VaultProtocol
 
 
@@ -156,6 +158,11 @@ class Enricher(ABC):
             raise InvalidEnricherParams(
                 f"Enricher '{self.name()}' received invalid parameters: {e}"
             )
+
+        for param in self.params_schema:
+            value = self.params.get(param["name"])
+            if param.get("type") == "url" and value:
+                await asyncio.to_thread(validate_url_safe, value)
 
     def resolve_params(self) -> Dict[str, Any]:
         resolved = {}

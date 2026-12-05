@@ -28,7 +28,7 @@ services:
 
   # Neo4j graph database
   neo4j:
-    image: neo4j:5
+    image: neo4j:5.26
     container_name: flowsint-neo4j
     ports:
       - "7474:7474"  # Web UI

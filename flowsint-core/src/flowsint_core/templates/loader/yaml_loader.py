@@ -1,7 +1,5 @@
-import ipaddress
 import re
-from typing import Any, Dict, Optional, Set
-from urllib.parse import urlparse
+from typing import Any, Dict, Optional
 
 import yaml
 
@@ -14,79 +12,9 @@ TEMPLATE_RE = re.compile(r"\{\{\s*([a-zA-Z_][a-zA-Z0-9_.]*)\s*\}\}")
 # Allowed HTTP methods
 ALLOWED_METHODS = ["GET", "POST"]
 
-# Blocked IP ranges for SSRF protection
-BLOCKED_IP_RANGES = [
-    ipaddress.ip_network("127.0.0.0/8"),  # Loopback
-    ipaddress.ip_network("10.0.0.0/8"),  # Private Class A
-    ipaddress.ip_network("172.16.0.0/12"),  # Private Class B
-    ipaddress.ip_network("192.168.0.0/16"),  # Private Class C
-    ipaddress.ip_network("169.254.0.0/16"),  # Link-local (AWS/GCP metadata)
-    ipaddress.ip_network("0.0.0.0/8"),  # Current network
-    ipaddress.ip_network("224.0.0.0/4"),  # Multicast
-    ipaddress.ip_network("240.0.0.0/4"),  # Reserved
-    ipaddress.ip_network("100.64.0.0/10"),  # Carrier-grade NAT
-    ipaddress.ip_network("198.18.0.0/15"),  # Benchmark testing
-    ipaddress.ip_network("::1/128"),  # IPv6 loopback
-    ipaddress.ip_network("fc00::/7"),  # IPv6 private
-    ipaddress.ip_network("fe80::/10"),  # IPv6 link-local
-]
-
-# Blocked hostnames for SSRF protection
-BLOCKED_HOSTNAMES: Set[str] = {
-    "localhost",
-    "localhost.localdomain",
-    "metadata.google.internal",
-    "metadata.google",
-    "169.254.169.254",  # AWS/GCP/Azure metadata endpoint
-}
-
-
-class SSRFError(Exception):
-    """Raised when a URL is blocked due to SSRF protection."""
-
 
 class TemplateRenderError(Exception):
     """Raised when template rendering fails."""
-
-
-def is_ip_blocked(ip_str: str) -> bool:
-    """Check if an IP address is in a blocked range."""
-    try:
-        ip = ipaddress.ip_address(ip_str)
-        for blocked_range in BLOCKED_IP_RANGES:
-            if ip in blocked_range:
-                return True
-        return False
-    except ValueError:
-        # Not a valid IP address
-        return False
-
-
-def validate_url_safe(url: str) -> None:
-    """
-    Validate that a URL is safe to request (SSRF protection).
-
-    Raises:
-        SSRFError: If the URL targets a blocked host/IP
-    """
-    parsed = urlparse(url)
-    hostname = parsed.hostname
-
-    if not hostname:
-        raise SSRFError(f"Invalid URL: no hostname found in '{url}'")
-
-    # Check blocked hostnames
-    hostname_lower = hostname.lower()
-    if hostname_lower in BLOCKED_HOSTNAMES:
-        raise SSRFError(f"Blocked hostname: {hostname}")
-
-    # Check if hostname is an IP address in blocked range
-    if is_ip_blocked(hostname):
-        raise SSRFError(f"Blocked IP address: {hostname}")
-
-    # Block file:// and other dangerous schemes
-    if parsed.scheme not in ("http", "https"):
-        raise SSRFError(f"Blocked URL scheme: {parsed.scheme}")
 
 
 def sanitize_url_component(value: str) -> str:

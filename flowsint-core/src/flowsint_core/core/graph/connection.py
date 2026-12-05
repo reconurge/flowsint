@@ -102,7 +102,7 @@ class Neo4jConnection:
         with self._driver.session() as session:
             record = session.run(
                 "CALL dbms.components() YIELD versions RETURN versions[0] AS version"
-            ).single()
+            ).single(strict=True)
         version = record["version"]
         if tuple(int(n) for n in re.findall(r"\d+", version)[:2]) < MIN_NEO4J_VERSION:
             raise RuntimeError(

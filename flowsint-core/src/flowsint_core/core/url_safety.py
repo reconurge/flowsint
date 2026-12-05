@@ -3,6 +3,7 @@
 import ipaddress
 import os
 import socket
+from typing import Any
 from urllib.parse import urlparse
 
 import idna
@@ -71,15 +72,17 @@ def validate_url_safe(url: str) -> None:
         addresses = socket.getaddrinfo(hostname, None, type=socket.SOCK_STREAM)
     except (OSError, UnicodeError) as e:
         raise refused from e
-    if any(is_ip_blocked(sockaddr[0]) for *_, sockaddr in addresses):
+    if any(is_ip_blocked(str(sockaddr[0])) for *_, sockaddr in addresses):
         raise refused
 
 
 class _GuardedAdapter(HTTPAdapter):
     """Validates every request it sends, redirect hops included."""
 
-    def send(self, request, *args, **kwargs):
-        validate_url_safe(request.url)
+    def send(
+        self, request: requests.PreparedRequest, *args: Any, **kwargs: Any
+    ) -> requests.Response:
+        validate_url_safe(request.url or "")
         return super().send(request, *args, **kwargs)
 
 
@@ -92,7 +95,7 @@ def safe_session() -> requests.Session:
     return session
 
 
-def safe_get(url: str, **kwargs) -> requests.Response:
+def safe_get(url: str, **kwargs: Any) -> requests.Response:
     """requests.get through a safe_session()."""
     with safe_session() as session:
         return session.get(url, **kwargs)

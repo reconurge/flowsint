@@ -756,6 +756,7 @@ class Neo4jGraphRepository:
         node_type = new_node_data.get("type", "Node")
         properties = {}
         properties["sketch_id"] = sketch_id
+        params: Dict[str, Any]
 
         is_reusing_node = new_node_id and new_node_id in old_node_ids
 

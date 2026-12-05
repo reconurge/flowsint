@@ -31,7 +31,7 @@ def public_dns():
     real_getaddrinfo = socket.getaddrinfo
 
     def getaddrinfo(host, *args, **kwargs):
-        if host.endswith("example.com"):
+        if host == "example.com" or host.endswith(".example.com"):
             return [(2, 1, 6, "", ("93.184.216.34", 0))]
         return real_getaddrinfo(host, *args, **kwargs)
 

@@ -1,5 +1,6 @@
 """Tests for Neo4jGraphRepository."""
 
+import re
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -119,7 +120,7 @@ class TestBuildNodeQuery:
         query, params = repo._build_node_query(node_obj, sketch_id="sketch-1")
 
         assert "MERGE" in query
-        assert "domain" in query  # nodeType used as label
+        assert params["node_type"] == "domain"
         assert params["node_label"] == "example.com"
         assert params["sketch_id"] == "sketch-1"
         assert params["props"] == node_obj
@@ -143,9 +144,9 @@ class TestBuildRelationshipQuery:
 
         assert "MATCH" in query
         assert "MERGE" in query
-        assert "domain" in query
-        assert "ip" in query
-        assert "RESOLVES_TO" in query
+        assert params["from_type"] == "domain"
+        assert params["to_type"] == "ip"
+        assert params["rel_label"] == "RESOLVES_TO"
         assert params["from_label"] == "source.com"
         assert params["to_label"] == "1.1.1.1"
         assert params["sketch_id"] == "sketch-1"
@@ -867,3 +868,48 @@ class TestContextManager:
         # Should have cleared, not flushed
         mock_connection.execute_batch.assert_not_called()
         assert len(repo._batch_operations) == 0
+
+
+def test_relationship_endpoints_are_bound_to_the_sketch():
+    connection = MagicMock()
+    Neo4jGraphRepository(neo4j_connection=connection).create_relationship_by_element_id(
+        "4:d:1", "4:d:2", "KNOWS", "s"
+    )
+    query = connection.query.call_args.args[0]
+    assert "a.sketch_id = $sketch_id" in query
+    assert "b.sketch_id = $sketch_id" in query
+
+
+def test_batch_edge_endpoints_are_bound_to_the_sketch():
+    connection = MagicMock()
+    Neo4jGraphRepository(neo4j_connection=connection).batch_create_edges_by_element_id(
+        [{"from_element_id": "4:d:1", "to_element_id": "4:d:2"}], "s"
+    )
+    [(query, params)] = connection.execute_batch.call_args.args[0]
+    assert "from.sketch_id = $sketch_id_0" in query
+    assert "to.sketch_id = $sketch_id_0" in query
+    assert params["sketch_id_0"] == "s"
+
+
+SKETCH_OVERRIDE = {"sketch_id": "other-sketch", "nodeLabel": "x"}
+
+
+@pytest.mark.parametrize(
+    "write",
+    [
+        lambda r: r.create_node({"nodeType": "domain", **SKETCH_OVERRIDE}, "s"),
+        lambda r: r.update_node("4:d:1", dict(SKETCH_OVERRIDE), "s"),
+        lambda r: r.update_relationship("5:d:1", dict(SKETCH_OVERRIDE), "s"),
+        lambda r: r.update_relationship(
+            "5:d:1", {"label": "KNOWS", **SKETCH_OVERRIDE}, "s"
+        ),
+    ],
+    ids=["create_node", "update_node", "update_relationship", "relabel_relationship"],
+)
+def test_client_properties_cannot_change_the_sketch(write):
+    connection = MagicMock()
+    connection.query.return_value = [{"id": "x"}]
+    write(Neo4jGraphRepository(neo4j_connection=connection))
+    query, params = connection.query.call_args.args
+    assert params["sketch_id"] == "s"
+    assert re.search(r"\+= \$props, \w+\.sketch_id = \$sketch_id", query)

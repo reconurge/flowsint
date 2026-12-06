@@ -2,11 +2,11 @@ import os
 from typing import Any, Dict, List, Optional
 from urllib.parse import urljoin
 
-import requests
 from dotenv import load_dotenv
 
 from flowsint_core.core.enricher_base import Enricher
 from flowsint_core.core.logger import Logger
+from flowsint_core.core.url_safety import safe_get
 from flowsint_core.core.vault import VaultProtocol
 from flowsint_enrichers.registry import flowsint_enricher
 from flowsint_types.breach import Breach
@@ -87,7 +87,7 @@ class EmailToBreachesEnricher(Enricher):
             try:
                 # Query Have I Been Pwned API
                 full_url = urljoin(api_url, f"{email.email}?truncateResponse=false")
-                response = requests.get(full_url, headers=headers, timeout=10)
+                response = safe_get(full_url, headers=headers, timeout=10)
 
                 if response.status_code == 200:
                     breaches_data = response.json()

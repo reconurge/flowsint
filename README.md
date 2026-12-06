@@ -62,9 +62,14 @@ git clone https://github.com/reconurge/flowsint.git
 cd flowsint
 
 copy .env.example .env
-copy .env.example flowsint-api\.env
-copy .env.example flowsint-core\.env
-copy .env.example flowsint-app\.env
+```
+
+Open `.env` and fill in `AUTH_SECRET` and `MASTER_VAULT_KEY_V1`. The file gives a command that generates each one. Then copy it:
+
+```bat
+copy .env flowsint-api\.env
+copy .env flowsint-core\.env
+copy .env flowsint-app\.env
 ```
 
 #### 3. Start
@@ -89,18 +94,18 @@ The same setup works out of the box on a server: the frontend serves the UI **an
 ```bash
 git clone https://github.com/reconurge/flowsint.git
 cd flowsint
-cp .env.example .env
+make check-env  # creates .env with generated secrets
 # Edit .env — see "Before exposing to a network" below
 docker compose -f docker-compose.prod.yml up -d
 ```
 
 Anyone on the network can then access Flowsint at `http://<server-ip>:5173`.
 
-**Before exposing to a network, change the default secrets in `.env`:**
+**Before exposing to a network, check the secrets in `.env`:**
 
-- `AUTH_SECRET` — signs authentication tokens. Generate one: `openssl rand -hex 32`
-- `MASTER_VAULT_KEY_V1` — encrypts stored API keys. Generate one: `python3 -c "import os, base64; print('base64:' + base64.b64encode(os.urandom(32)).decode())"`
-- `NEO4J_PASSWORD` — Neo4j database password.
+- `AUTH_SECRET` — signs authentication tokens. `make check-env` generates it. Without make: `openssl rand -hex 32`
+- `MASTER_VAULT_KEY_V1` — encrypts stored API keys. `make check-env` generates it. Without make: `python3 -c "import os, base64; print('base64:' + base64.b64encode(os.urandom(32)).decode())"`
+- `NEO4J_PASSWORD` — Neo4j database password. Change it from the default.
 
 **Also add your server hostname/IP to the Host-header allowlist** in `flowsint-app/nginx.conf` (look for `map $http_host $is_flowsint_host`). The default allowlist accepts only `localhost` / `127.0.0.1` / `[::1]`, which defends single-user installs against DNS rebinding; LAN and public deploys must opt-in their own hostname. Two commented-out template lines in the same map block show the format.
 

@@ -1,7 +1,9 @@
 """Tests for TemplateEnricher."""
 
+import socket
 from pathlib import Path
 from typing import Optional
+from unittest.mock import patch
 
 import httpx
 import pytest
@@ -21,6 +23,22 @@ from flowsint_core.templates.types import (
 )
 
 TEST_DIR = Path(__file__).parent
+
+
+@pytest.fixture(autouse=True)
+def public_dns():
+    """Give the fictional API hosts a public address; other hosts resolve for real."""
+    real_getaddrinfo = socket.getaddrinfo
+
+    def getaddrinfo(host, *args, **kwargs):
+        if host == "example.com" or host.endswith(".example.com"):
+            return [(2, 1, 6, "", ("93.184.216.34", 0))]
+        return real_getaddrinfo(host, *args, **kwargs)
+
+    with patch(
+        "flowsint_core.core.url_safety.socket.getaddrinfo", side_effect=getaddrinfo
+    ):
+        yield
 
 
 def create_test_template(

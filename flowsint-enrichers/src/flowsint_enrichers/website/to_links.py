@@ -5,6 +5,7 @@ from reconspread import Crawler
 
 from flowsint_core.core.enricher_base import Enricher
 from flowsint_core.core.logger import Logger
+from flowsint_core.core.url_safety import validate_url_safe
 from flowsint_enrichers.registry import flowsint_enricher
 from flowsint_types.domain import Domain
 from flowsint_types.website import Website
@@ -44,6 +45,8 @@ class WebsiteToLinks(Enricher):
 
         for website in data:
             try:
+                # Validates the starting URL.
+                validate_url_safe(str(website.url))
                 Logger.info(
                     self.sketch_id,
                     {"message": f"Starting reconspread crawl of {str(website.url)}"},
@@ -70,7 +73,7 @@ class WebsiteToLinks(Enricher):
                 external_urls = []
                 external_domains = set()
 
-                def url_handler(url, is_external=False):
+                def url_handler(url: str, is_external: bool = False) -> None:
                     """Custom callback to handle URLs as they're discovered."""
                     if is_external:
                         external_urls.append(url)

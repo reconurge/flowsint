@@ -5,6 +5,7 @@ import aiohttp
 
 from flowsint_core.core.enricher_base import Enricher
 from flowsint_core.core.logger import Logger
+from flowsint_core.core.vault import VaultProtocol
 from flowsint_enrichers.registry import flowsint_enricher
 
 
@@ -22,9 +23,9 @@ class N8nConnector(Enricher):
         self,
         sketch_id: Optional[str] = None,
         scan_id: Optional[str] = None,
-        vault=None,
+        vault: Optional[VaultProtocol] = None,
         params: Optional[Dict[str, Any]] = None,
-    ):
+    ) -> None:
         super().__init__(
             sketch_id=sketch_id,
             scan_id=scan_id,
@@ -289,7 +290,9 @@ Check Flowsint logs for detailed debugging information.
 
         try:
             async with aiohttp.ClientSession() as session:
-                async with session.post(url, headers=headers, json=payload) as response:
+                async with session.post(
+                    url, headers=headers, json=payload, allow_redirects=False
+                ) as response:
                     Logger.info(
                         self.sketch_id,
                         {
@@ -316,7 +319,7 @@ Check Flowsint logs for detailed debugging information.
                         )
 
                     try:
-                        data = json.loads(response_text)
+                        data: List[Any] = json.loads(response_text)
                         Logger.info(
                             self.sketch_id,
                             {

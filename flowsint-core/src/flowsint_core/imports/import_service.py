@@ -10,6 +10,7 @@ from typing import Any, Dict, List, Optional
 
 from flowsint_core.core.graph import GraphSerializer, GraphService
 from flowsint_core.core.graph.serializer import TypeResolver
+from flowsint_core.imports.file_parser import FileParseResult
 from flowsint_types import FlowsintType
 
 
@@ -65,7 +66,7 @@ class ImportService:
         file_content: bytes,
         filename: str,
         max_preview_rows: int = 10000000,
-    ):
+    ) -> Optional[FileParseResult]:
         """
         Analyze an uploaded file for import.
 
@@ -207,8 +208,8 @@ class ImportService:
         edges_to_insert: List[Dict[str, Any]] = []
 
         for idx, edge in enumerate(edges):
-            from_id = edge.get("from_id")
-            to_id = edge.get("to_id")
+            from_id = edge.get("from_id", "")
+            to_id = edge.get("to_id", "")
 
             from_idx = nodes_mapping_indices.get(from_id)
             to_idx = nodes_mapping_indices.get(to_id)
@@ -227,7 +228,7 @@ class ImportService:
                 {
                     "from_element_id": node_element_ids[from_idx],
                     "to_element_id": node_element_ids[to_idx],
-                    "rel_label": edge.get("label", "RELATED_TO"),
+                    "rel_label": edge.get("label") or "RELATED_TO",
                 }
             )
 

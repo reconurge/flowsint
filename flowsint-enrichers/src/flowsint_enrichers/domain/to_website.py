@@ -5,6 +5,7 @@ from bs4 import BeautifulSoup
 
 from flowsint_core.core.enricher_base import Enricher
 from flowsint_core.core.logger import Logger
+from flowsint_core.core.url_safety import safe_get
 from flowsint_enrichers.registry import flowsint_enricher
 from flowsint_types.domain import Domain
 from flowsint_types.website import Website
@@ -43,8 +44,9 @@ class DomainToWebsiteEnricher(Enricher):
         # Extract meta description
         description = None
         meta_desc = soup.find("meta", attrs={"name": "description"})
-        if meta_desc and meta_desc.get("content"):
-            description = meta_desc.get("content").strip()
+        meta_content = meta_desc.get("content") if meta_desc else None
+        if isinstance(meta_content, str) and meta_content:
+            description = meta_content.strip()
 
         # Extract text content (remove scripts and styles)
         for script in soup(["script", "style"]):
@@ -58,27 +60,30 @@ class DomainToWebsiteEnricher(Enricher):
         technologies = []
 
         # Check for common frameworks and libraries
-        if soup.find("meta", attrs={"name": "generator"}):
-            generator = soup.find("meta", attrs={"name": "generator"}).get("content")
-            if generator:
-                technologies.append(generator)
+        generator_tag = soup.find("meta", attrs={"name": "generator"})
+        generator = generator_tag.get("content") if generator_tag else None
+        if isinstance(generator, str) and generator:
+            technologies.append(generator)
 
         # Check for React
         if soup.find("div", id="root") or soup.find("div", id="react-root"):
             technologies.append("React")
 
         # Check for Vue.js
-        if soup.find(attrs={"data-v-"}):
+        if soup.find(attrs={"data-v-app": True}):
             technologies.append("Vue.js")
 
         # Check for Angular
-        if soup.find(attrs={"ng-app"}) or soup.find(attrs={"ng-version"}):
+        if soup.find(attrs={"ng-app": True}) or soup.find(attrs={"ng-version": True}):
             technologies.append("Angular")
 
         # Check for WordPress
         if soup.find(
             "meta",
-            attrs={"name": "generator", "content": lambda x: x and "WordPress" in x},
+            attrs={
+                "name": "generator",
+                "content": lambda x: x is not None and "WordPress" in x,
+            },
         ):
             technologies.append("WordPress")
 
@@ -102,7 +107,7 @@ class DomainToWebsiteEnricher(Enricher):
                 # Try HTTPS first
                 try:
                     https_url = f"https://{domain.domain}"
-                    response = requests.get(https_url, timeout=10, allow_redirects=True)
+                    response = safe_get(https_url, timeout=10)
 
                     if response.status_code < 400:
                         website_data["url"] = https_url
@@ -132,7 +137,7 @@ class DomainToWebsiteEnricher(Enricher):
                 # Try HTTP if HTTPS fails
                 try:
                     http_url = f"http://{domain.domain}"
-                    response = requests.get(http_url, timeout=10, allow_redirects=True)
+                    response = safe_get(http_url, timeout=10)
 
                     if response.status_code < 400:
                         website_data["url"] = http_url

@@ -8,13 +8,15 @@ from dotenv import load_dotenv
 
 from flowsint_core.core.enricher_base import Enricher
 from flowsint_core.core.logger import Logger
+from flowsint_core.core.url_safety import safe_get
+from flowsint_core.core.vault import VaultProtocol
 from flowsint_enrichers.registry import flowsint_enricher
 from flowsint_types.wallet import CryptoWallet, CryptoWalletTransaction
 
 load_dotenv()
 
 
-def wei_to_eth(wei_str):
+def wei_to_eth(wei_str: str) -> float:
     return int(wei_str) / 10**18
 
 
@@ -30,9 +32,9 @@ class CryptoWalletAddressToTransactions(Enricher):
         self,
         sketch_id: Optional[str] = None,
         scan_id: Optional[str] = None,
-        vault=None,
+        vault: Optional[VaultProtocol] = None,
         params: Optional[Dict[str, Any]] = None,
-    ):
+    ) -> None:
         super().__init__(
             sketch_id=sketch_id,
             scan_id=scan_id,
@@ -114,7 +116,7 @@ class CryptoWalletAddressToTransactions(Enricher):
             "apikey": api_key,
         }
         try:
-            response = requests.get(api_url, params=params)
+            response = safe_get(api_url, params=params)
 
             # Raise an exception for HTTP errors (4xx or 5xx status codes)
             response.raise_for_status()

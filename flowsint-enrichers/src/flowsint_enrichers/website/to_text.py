@@ -1,9 +1,10 @@
-from typing import List
+from typing import List, Optional
 
 import requests
 from bs4 import BeautifulSoup
 
 from flowsint_core.core.enricher_base import Enricher
+from flowsint_core.core.url_safety import safe_get
 from flowsint_enrichers.registry import flowsint_enricher
 from flowsint_types.phrase import Phrase
 from flowsint_types.website import Website
@@ -37,9 +38,9 @@ class WebsiteToText(Enricher):
                 results.append(phrase_obj)
         return results
 
-    def _extract_text(self, website_url: str) -> str:
+    def _extract_text(self, website_url: str) -> Optional[str]:
         try:
-            response = requests.get(website_url, timeout=8)
+            response = safe_get(str(website_url), timeout=8)
             response.raise_for_status()
             soup = BeautifulSoup(response.text, "html.parser")
             text = soup.get_text()

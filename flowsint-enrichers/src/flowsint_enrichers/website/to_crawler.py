@@ -1,4 +1,4 @@
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 from urllib.parse import urlparse
 
 from pydantic import BaseModel
@@ -6,6 +6,7 @@ from tools.network.reconcrawl import ReconCrawlTool
 
 from flowsint_core.core.enricher_base import Enricher
 from flowsint_core.core.logger import Logger
+from flowsint_core.core.url_safety import validate_url_safe
 from flowsint_enrichers.registry import flowsint_enricher
 from flowsint_types.email import Email
 from flowsint_types.phone import Phone
@@ -53,6 +54,8 @@ class WebsiteToCrawler(Enricher):
 
         for website in data:
             try:
+                # Validates the starting URL.
+                validate_url_safe(str(website.url))
                 Logger.info(
                     self.sketch_id,
                     {"message": f"Starting comprehensive crawl of {str(website.url)}"},
@@ -155,8 +158,8 @@ class WebsiteToCrawler(Enricher):
         return results
 
     def postprocess(
-        self, results: List[OutputType], original_input: List[InputType]
-    ) -> List[OutputType]:
+        self, results: List[Dict[str, Any]], original_input: List[InputType]
+    ) -> List[Dict[str, Any]]:
         # Create Neo4j relationships between websites and their corresponding emails and phones
         for input_website, result in zip(original_input, results):
             website_url = str(input_website.url)

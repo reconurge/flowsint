@@ -5,6 +5,34 @@ All notable changes to Flowsint will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+### [1.2.14](https://github.com/reconurge/flowsint/compare/v1.2.13...v1.2.14) (2026-12-05)
+
+
+### Features
+
+* **app:** new brand logo and coral palette ([a66934a](https://github.com/reconurge/flowsint/commit/a66934a37be8f320dd0d25739bf59ad0234c5fe5))
+
+
+### Bug Fixes
+
+* **api:** require edit rights to import into a sketch ([e9bad78](https://github.com/reconurge/flowsint/commit/e9bad78b5a5f9aa86e3e4f8b79acc09d8094e492))
+* **app:** stop rendering javascript: links in the rich-text editor ([33801dc](https://github.com/reconurge/flowsint/commit/33801dcfaf763c1217b1ce1598d81a17b465c724))
+* **core:** declare openai and mistralai deps ([262876a](https://github.com/reconurge/flowsint/commit/262876a6debc8f2657f770173bc346b6e50397e2))
+* **core:** judge SSRF destinations by resolved address ([75da5bd](https://github.com/reconurge/flowsint/commit/75da5bdf3ebb9ab63d49a2fd4f63ed87f7efa084))
+* **core:** resolve international domain names the way HTTP clients do ([a4a06d5](https://github.com/reconurge/flowsint/commit/a4a06d5915e2f9a3ea16624a5cfa50472a54d551))
+* **enrichers:** validate URL parameters before use ([b77aa12](https://github.com/reconurge/flowsint/commit/b77aa121249e30b65e99315ee529e67299d5af09))
+* **enrichers:** validate website URLs before fetching them ([de1caf5](https://github.com/reconurge/flowsint/commit/de1caf51aa2824d050403c4d3f8bd0985cb09388))
+* **graph:** keep new relationships inside the requested sketch ([680d9f9](https://github.com/reconurge/flowsint/commit/680d9f991ba4188a33b418734cd8f69546bcc3d2))
+* **graph:** keep the sketch of a node or relationship server-owned ([06fdec9](https://github.com/reconurge/flowsint/commit/06fdec90e6575f9280fae007aac0e3d5980fbf64))
+* **graph:** pass labels and relationship types as query parameters ([a9ef18c](https://github.com/reconurge/flowsint/commit/a9ef18c1e2ba8f9fef4decc718791c8b42b9c459))
+* **graph:** refuse Neo4j servers older than 5.26 with a clear error ([574b12b](https://github.com/reconurge/flowsint/commit/574b12bbfc4fc42c4e0f284198c6f950b8c27350))
+* stop running on the secrets published in .env.example ([def0fcb](https://github.com/reconurge/flowsint/commit/def0fcb895c7009de53e8fe1ec4495a0c11044e6))
+
+
+### Code Refactoring
+
+* **enrichers:** tidy URL validation comments ([58a3434](https://github.com/reconurge/flowsint/commit/58a343475c3faffb8bfd49a534492bdd0ef34a73))
+
 ### [1.2.12](https://github.com/reconurge/flowsint/compare/v1.2.11...v1.2.12) (2026-08-26)
 
 

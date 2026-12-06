@@ -46,9 +46,7 @@ const NeighborsGraph = memo(
             nodeProperties: {},
             nodeMetadata: {},
             nodeSize: 4,
-            nodeFlag: null,
-            x: 0,
-            y: 0
+            nodeFlag: null
           })
         ),
       [neighborsData?.nds]

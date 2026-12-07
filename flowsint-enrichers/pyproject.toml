@@ -41,9 +41,9 @@ packages = ["src/flowsint_enrichers"]
 flowsint-types = { workspace = true }
 flowsint-core = { workspace = true }
 maigret = { git = "https://github.com/soxoj/maigret" }
-recontrack = { git = "https://github.com/reconurge/recontrack.git" }
-reconcrawl = { git = "https://github.com/reconurge/reconcrawl.git" }
-reconspread = { git = "https://github.com/reconurge/reconspread.git" }
+recontrack = { git = "https://github.com/flowsint/recontrack.git" }
+reconcrawl = { git = "https://github.com/flowsint/reconcrawl.git" }
+reconspread = { git = "https://github.com/flowsint/reconspread.git" }
 
 [tool.mypy]
 python_version = "3.11"

@@ -64,7 +64,7 @@ services:
       start_period: 30s
 
   api:
-    image: ghcr.io/reconurge/flowsint-api:${FLOWSINT_VERSION:-latest}
+    image: ghcr.io/flowsint/flowsint-api:${FLOWSINT_VERSION:-latest}
     container_name: flowsint-api-prod
     restart: always
     ports:
@@ -98,7 +98,7 @@ services:
       - flowsint_network
 
   celery:
-    image: ghcr.io/reconurge/flowsint-api:${FLOWSINT_VERSION:-latest}
+    image: ghcr.io/flowsint/flowsint-api:${FLOWSINT_VERSION:-latest}
     container_name: flowsint-celery-prod
     restart: always
     command:
@@ -146,7 +146,7 @@ services:
   app:
     # Frontend bundle uses same-origin relative URLs; nginx inside the image
     # proxies /api/ to the "api" service. No VITE_API_URL needed.
-    image: ghcr.io/reconurge/flowsint-app:${FLOWSINT_VERSION:-latest}
+    image: ghcr.io/flowsint/flowsint-app:${FLOWSINT_VERSION:-latest}
     container_name: flowsint-app-prod
     restart: always
     ports:

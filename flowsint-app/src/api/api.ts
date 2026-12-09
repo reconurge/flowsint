@@ -1,5 +1,5 @@
 import { useAuthStore } from '@/stores/auth-store'
-import { isProxyAuth, reloadForProxyLogin } from '@/lib/auth-config'
+import { isProxyAuth, proxyLoginSucceeded, reloadForProxyLogin } from '@/lib/auth-config'
 
 const API_URL = import.meta.env.VITE_API_URL ?? ''
 
@@ -41,6 +41,7 @@ export async function fetchWithAuth(endpoint: string, options: RequestInit = {})
     const errorData = await response.json().catch(() => ({}))
     throw new Error(errorData.detail || `Erreur ${response.status}`)
   }
+  if (isProxyAuth()) proxyLoginSucceeded()
   if (response.status === 204) {
     return null
   }

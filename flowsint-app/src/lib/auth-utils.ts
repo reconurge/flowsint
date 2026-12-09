@@ -2,13 +2,16 @@ import { useAuthStore } from '@/stores/auth-store'
 import { redirect } from '@tanstack/react-router'
 import type { User } from '@/stores/auth-store'
 import { authService } from '@/api/auth-service'
-import { isProxyAuth, PROXY_SESSION, proxyLoginSucceeded } from '@/lib/auth-config'
+import { isProxyAuth, PROXY_SESSION } from '@/lib/auth-config'
+
+// The proxy may sign in someone else than the stored user: ask once per page load.
+let proxyUserLoaded = false
 
 export async function requireAuth(locationHref: string) {
   if (isProxyAuth()) {
-    if (!useAuthStore.getState().user) {
+    if (!proxyUserLoaded) {
       useAuthStore.getState().setAuth(PROXY_SESSION, await authService.getCurrentUser())
-      proxyLoginSucceeded()
+      proxyUserLoaded = true
     }
     return
   }

@@ -6,9 +6,7 @@ import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from '@/comp
 import { AlertTriangle, Home } from 'lucide-react'
 
 export const Route = createFileRoute('/_auth')({
-  beforeLoad: ({ location }) => {
-    requireAuth(location.href)
-  },
+  beforeLoad: ({ location }) => requireAuth(location.href),
   component: AuthLayout,
   errorComponent: ErrorComponent
 })

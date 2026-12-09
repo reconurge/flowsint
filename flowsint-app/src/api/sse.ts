@@ -1,5 +1,6 @@
 import { fetchEventSource } from '@microsoft/fetch-event-source'
 import { useAuthStore } from '@/stores/auth-store'
+import { isProxyAuth } from '@/lib/auth-config'
 
 /**
  * Outer SSE envelope from the server. `data` is forwarded exactly as received;
@@ -27,7 +28,8 @@ export function connectSSE(opts: {
   let retry = 0
 
   const token = useAuthStore.getState().token
-  const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {}
+  const headers: Record<string, string> =
+    token && !isProxyAuth() ? { Authorization: `Bearer ${token}` } : {}
 
   fetchEventSource(opts.url, {
     signal: controller.signal,

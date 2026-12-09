@@ -15,6 +15,7 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { UserAvatar } from './ui/avatar'
 import { useAuthStore } from '@/stores/auth-store'
 import { getDisplayName } from '@/lib/user-display'
+import { isProxyAuth, proxyLogoutUrl } from '@/lib/auth-config'
 
 export function NavUser() {
   const navigate = useNavigate()
@@ -23,7 +24,9 @@ export function NavUser() {
 
   const logout = useCallback(() => {
     authService.logout()
-    navigate({ to: '/login' })
+    const logoutUrl = proxyLogoutUrl()
+    if (logoutUrl) window.location.assign(logoutUrl)
+    else navigate({ to: '/login' })
   }, [navigate])
 
   return (
@@ -63,10 +66,12 @@ export function NavUser() {
             Profile
           </Link>
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={logout}>
-          <LogOut />
-          Log out
-        </DropdownMenuItem>
+        {(!isProxyAuth() || proxyLogoutUrl()) && (
+          <DropdownMenuItem onClick={logout}>
+            <LogOut />
+            Log out
+          </DropdownMenuItem>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   )

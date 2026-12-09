@@ -38,11 +38,15 @@ def test_dead_scan_stream_endpoint_removed(client):
 
 def test_get_current_user_accepts_valid_bearer(db_session):
     """The dependency the streams now use authenticates via a valid JWT."""
+    from fastapi import Request
+
     from app.api.deps import get_current_user
 
     db_session.add(Profile(email="user@example.com", hashed_password="x"))
     db_session.commit()
 
     token = create_access_token({"sub": "user@example.com"})
-    user = get_current_user(token=token, db=db_session)
+    user = get_current_user(
+        request=Request({"type": "http", "headers": []}), token=token, db=db_session
+    )
     assert user.email == "user@example.com"

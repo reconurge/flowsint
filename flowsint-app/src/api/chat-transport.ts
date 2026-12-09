@@ -1,5 +1,6 @@
 import { DefaultChatTransport } from 'ai'
 import { useAuthStore } from '@/stores/auth-store'
+import { isProxyAuth } from '@/lib/auth-config'
 
 const API_URL = import.meta.env.VITE_API_URL ?? ''
 
@@ -8,7 +9,7 @@ export function createChatTransport(chatId: string) {
     api: `${API_URL}/api/chats/stream/${chatId}`,
     headers: (): Record<string, string> => {
       const token = useAuthStore.getState().token
-      if (token) return { Authorization: `Bearer ${token}` }
+      if (token && !isProxyAuth()) return { Authorization: `Bearer ${token}` }
       return {}
     },
     prepareSendMessagesRequest: ({ messages, body }) => {

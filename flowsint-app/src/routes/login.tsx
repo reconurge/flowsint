@@ -4,9 +4,13 @@ import { FormProvider, useForm } from 'react-hook-form'
 import FormField from '@/components/shared/form-field'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, redirect } from '@tanstack/react-router'
+import { isProxyAuth } from '@/lib/auth-config'
 
 export const Route = createFileRoute('/login')({
+  beforeLoad: () => {
+    if (isProxyAuth()) throw redirect({ to: '/' })
+  },
   component: Login
 })
 

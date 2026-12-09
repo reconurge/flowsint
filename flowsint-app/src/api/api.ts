@@ -1,4 +1,5 @@
 import { useAuthStore } from '@/stores/auth-store'
+import { isProxyAuth, reloadForProxyLogin } from '@/lib/auth-config'
 
 const API_URL = import.meta.env.VITE_API_URL ?? ''
 
@@ -15,10 +16,11 @@ export async function fetchWithAuth(endpoint: string, options: RequestInit = {})
   if (!isFormData) {
     defaultHeaders['Content-Type'] = 'application/json'
   }
-  if (token) {
+  if (token && !isProxyAuth()) {
     defaultHeaders['Authorization'] = `Bearer ${token}`
   }
   const config: RequestInit = {
+    ...(isProxyAuth() && { redirect: 'manual' }),
     ...options,
     headers: {
       ...defaultHeaders,
@@ -27,6 +29,9 @@ export async function fetchWithAuth(endpoint: string, options: RequestInit = {})
   }
 
   const response = await fetch(`${API_URL}${endpoint}`, config)
+  if (isProxyAuth() && (response.type === 'opaqueredirect' || response.status === 401)) {
+    reloadForProxyLogin()
+  }
   if (response.status === 401) {
     useAuthStore.getState().logout()
     window.location.href = '/login'

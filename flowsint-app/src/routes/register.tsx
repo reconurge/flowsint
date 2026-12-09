@@ -1,5 +1,6 @@
 // src/routes/register.tsx
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute, Link, redirect } from '@tanstack/react-router'
+import { isProxyAuth } from '@/lib/auth-config'
 import { useRegister } from '@/hooks/use-auth'
 import { useForm, FormProvider } from 'react-hook-form'
 import { z } from 'zod'
@@ -8,6 +9,9 @@ import FormField from '@/components/shared/form-field'
 import { Button } from '@/components/ui/button'
 
 export const Route = createFileRoute('/register')({
+  beforeLoad: () => {
+    if (isProxyAuth()) throw redirect({ to: '/' })
+  },
   component: Register
 })
 

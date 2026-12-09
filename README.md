@@ -123,6 +123,14 @@ flowsint.example.com {
 
 When fronting with a reverse proxy, also bind the app port to localhost in `docker-compose.prod.yml` (`"127.0.0.1:5173:8080"`) so clients can only go through HTTPS.
 
+**Sign-in through an authenticating proxy (optional):** if a reverse proxy in front of Flowsint already signs your users in, Flowsint can take the user's email from a header the proxy sets. Set `AUTH_PROXY_HEADER` to that header, for example `X-Forwarded-Email`. Flowsint then creates the account on the first visit, shows no login page, and closes `/api/auth/token` and `/api/auth/register`. Set `AUTH_PROXY_LOGOUT_URL` to the proxy's sign-out URL to keep the "Log out" entry. No rebuild is needed: the UI reads the mode from `/api/auth/config`.
+
+Flowsint trusts this header blindly, so:
+
+- the proxy must set the header on every request and overwrite any copy the client sends;
+- nothing but the proxy may reach Flowsint: bind the app port to localhost as above;
+- optionally, `AUTH_PROXY_TRUSTED_NETWORKS` (comma-separated CIDRs) refuses requests whose direct peer is elsewhere. With `docker-compose.prod.yml` the direct peer of the API is the `app` container, not your proxy, so this check only helps when the proxy talks to the API itself.
+
 
 ## What is it?
 

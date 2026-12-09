@@ -20,7 +20,7 @@ class AuthService(BaseService):
     Service for user authentication and registration.
     """
 
-    def __init__(self, db: Session, profile_repo: ProfileRepository, **kwargs):
+    def __init__(self, db: Session, profile_repo: ProfileRepository, **kwargs: Any):
         super().__init__(db, **kwargs)
         self._profile_repo = profile_repo
 
@@ -85,7 +85,8 @@ class AuthService(BaseService):
             if user is None:
                 raise
             return user
-        return self._refresh(new_user)
+        self._refresh(new_user)
+        return new_user
 
 
 def create_auth_service(db: Session) -> AuthService:

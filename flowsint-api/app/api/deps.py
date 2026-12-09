@@ -44,11 +44,12 @@ def _same_origin(request: Request) -> bool:
     site = request.headers.get("sec-fetch-site")
     if site is not None:
         return site in ("same-origin", "none")
-    # OWASP: browsers without Fetch Metadata still send Origin on unsafe requests.
+    # Browsers send no Fetch Metadata over plain HTTP, but they send Origin.
+    # The nginx of the app image drops the port from Host: compare host names.
     origin = request.headers.get("origin")
     if origin is None:
         return True
-    return urlsplit(origin).netloc == request.headers.get("host")
+    return urlsplit(origin).hostname == request.url.hostname
 
 
 def _user_from_proxy(request: Request, header: str, db: Session) -> Profile:

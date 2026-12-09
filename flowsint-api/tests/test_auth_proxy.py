@@ -88,6 +88,7 @@ def test_trusted_peer_is_accepted(proxy, monkeypatch, db_session):
         ({"Sec-Fetch-Site": "cross-site"}, 403),
         ({"Sec-Fetch-Site": "same-site"}, 403),
         ({"Origin": "http://testserver"}, 200),
+        ({"Origin": "http://testserver:5173"}, 200),
         ({"Origin": "https://evil.example"}, 403),
         ({}, 200),
     ],

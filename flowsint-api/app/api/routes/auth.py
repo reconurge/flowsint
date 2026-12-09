@@ -5,7 +5,12 @@ from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user
+from app.api.deps import (
+    auth_proxy_header,
+    auth_proxy_logout_url,
+    get_current_user,
+    require_password_login,
+)
 from app.api.schemas.profile import ProfileCreate, ProfileRead, ProfileUpdate
 from flowsint_core.core.models import Profile
 from flowsint_core.core.postgre_db import get_db
@@ -19,7 +24,15 @@ from flowsint_core.core.services import (
 router = APIRouter()
 
 
-@router.post("/token")
+@router.get("/config")
+def get_auth_config():
+    return {
+        "mode": "proxy" if auth_proxy_header() else "password",
+        "logout_url": auth_proxy_logout_url(),
+    }
+
+
+@router.post("/token", dependencies=[Depends(require_password_login)])
 def login_for_access_token(
     form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)
 ):
@@ -33,7 +46,9 @@ def login_for_access_token(
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
-@router.post("/register", status_code=201)
+@router.post(
+    "/register", status_code=201, dependencies=[Depends(require_password_login)]
+)
 def register(user: ProfileCreate, db: Session = Depends(get_db)):
     service = create_auth_service(db)
     try:

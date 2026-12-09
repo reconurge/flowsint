@@ -2,6 +2,7 @@
 Authentication service for user login and registration.
 """
 
+import secrets
 from typing import Any, Dict
 
 from sqlalchemy.exc import IntegrityError
@@ -11,7 +12,7 @@ from ..auth import create_access_token, get_password_hash, verify_password
 from ..models import Profile
 from ..repositories import ProfileRepository
 from .base import BaseService
-from .exceptions import AuthenticationError, ConflictError
+from .exceptions import AuthenticationError, ConflictError, DatabaseError
 
 
 class AuthService(BaseService):
@@ -65,6 +66,26 @@ class AuthService(BaseService):
         except IntegrityError:
             self._rollback()
             raise ConflictError("Email already registered")
+
+    def get_or_create(self, email: str) -> Profile:
+        user = self._profile_repo.get_by_email(email)
+        if user:
+            return user
+
+        # The proxy signs this user in; a random password keeps /token closed to them.
+        new_user = Profile(
+            email=email, hashed_password=get_password_hash(secrets.token_urlsafe(32))
+        )
+        try:
+            self._profile_repo.add(new_user)
+            self._commit()
+        except DatabaseError:
+            # A concurrent first request of the same user created it.
+            user = self._profile_repo.get_by_email(email)
+            if user is None:
+                raise
+            return user
+        return self._refresh(new_user)
 
 
 def create_auth_service(db: Session) -> AuthService:

@@ -1,10 +1,10 @@
-import { GraphNode, GraphEdge } from '@/types'
+import { GraphEdge, UnplacedGraphNode } from '@/types'
 import { ItemType } from '@/stores/node-display-settings'
 import { CONSTANTS, GRAPH_COLORS } from './constants'
 import { GraphData } from './types'
 
 interface TransformGraphDataParams {
-  nodes: GraphNode[]
+  nodes: UnplacedGraphNode[]
   edges: GraphEdge[]
   nodeColors: Record<ItemType, string>
 }

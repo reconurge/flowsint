@@ -63,6 +63,10 @@ export type GraphNode = {
   links?: { source: string | { id: string }; target: string | { id: string } }[]
 }
 
+// A node handed to the viewer before layout: x/y are optional, and
+// transformGraphData pins only the nodes that carry them.
+export type UnplacedGraphNode = Omit<GraphNode, 'x' | 'y'> & Partial<Pick<GraphNode, 'x' | 'y'>>
+
 export type GraphEdge = {
   source: GraphNode['id']
   target: GraphNode['id']

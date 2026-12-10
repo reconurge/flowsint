@@ -66,9 +66,9 @@ function RelationshipItem({
 
   const handleCheckboxChange = useCallback(
     (checked: boolean) => {
-      onSelectionChange(relationship.edge, checked)
+      onSelectionChange(relationship.source, relationship.edge, checked)
     },
-    [onSelectionChange, relationship.edge]
+    [onSelectionChange, relationship.source, relationship.edge]
   )
 
   return (
@@ -153,7 +153,9 @@ export default function RelationshipsTable() {
   const [selectedType, setSelectedType] = useState<string>('all')
   const parentRef = useRef<HTMLDivElement>(null)
   const setCurrentNodeId = useGraphStore((s) => s.setCurrentNodeId)
+  const selectedNodes = useGraphStore((s) => s.selectedNodes)
   const selectedEdges = useGraphStore((s) => s.selectedEdges)
+  const setSelectedNodes = useGraphStore((s) => s.setSelectedNodes)
   const setSelectedEdges = useGraphStore((s) => s.setSelectedEdges)
   const removeEdges = useGraphStore((s) => s.removeEdges)
   const clearSelectedEdges = useGraphStore((s) => s.clearSelectedEdges)
@@ -206,23 +208,27 @@ export default function RelationshipsTable() {
     (checked: boolean) => {
       if (checked) {
         setSelectedEdges(filteredRelationships.map((rel: RelationshipType) => rel.edge))
+        setSelectedNodes(filteredRelationships.map((rel: RelationshipType) => rel.source))
       } else {
         setSelectedEdges([])
+        setSelectedNodes([])
       }
     },
-    [setSelectedEdges, filteredRelationships]
+    [setSelectedNodes, setSelectedEdges, filteredRelationships]
   )
 
   const handleEdgeSelectionChange = useCallback(
-    (edge: GraphEdge, checked: boolean) => {
+    (node: GraphNode, edge: GraphEdge, checked: boolean) => {
       const isSelected = selectedEdges.some((e) => e.id === edge.id)
       if (checked && !isSelected) {
         setSelectedEdges([...selectedEdges, edge])
+        setSelectedNodes([...selectedNodes, node])
       } else if (!checked && isSelected) {
         setSelectedEdges(selectedEdges.filter((e) => e.id !== edge.id))
+        setSelectedNodes(selectedNodes.filter((e) => e.id !== node.id))
       }
     },
-    [selectedEdges, setSelectedEdges]
+    [selectedNodes, selectedEdges, setSelectedEdges]
   )
 
   const isEdgeSelected = useCallback(

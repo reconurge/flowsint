@@ -1,7 +1,7 @@
-import { GraphNode, GraphEdge, type GraphViewerRef } from '@/types'
+import { GraphNode, GraphEdge, type GraphViewerRef, type UnplacedGraphNode } from '@/types'
 
 export interface GraphViewerProps {
-  nodes: GraphNode[]
+  nodes: UnplacedGraphNode[]
   edges: GraphEdge[]
   onNodeClick?: (node: GraphNode, event: MouseEvent) => void
   onNodeRightClick?: (node: GraphNode, event: MouseEvent) => void

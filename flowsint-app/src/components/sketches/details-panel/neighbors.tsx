@@ -3,7 +3,7 @@ import { sketchService } from '@/api/sketch-service'
 import { useQuery } from '@tanstack/react-query'
 import ForceGraphViewer from '../graph-viewer'
 import Loader from '@/components/loader'
-import { GraphNode } from '@/types'
+import { GraphNode, UnplacedGraphNode } from '@/types'
 import { RotateCcw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
@@ -32,7 +32,7 @@ const NeighborsGraph = memo(
     // omit x and y positions to let the GraphViewer manage the forces —
     // the rest of GraphNode's fields aren't used by this mini preview
     // graph, so they're filled with the same defaults new nodes get.
-    const nodes = useMemo<GraphNode[] | undefined>(
+    const nodes = useMemo<UnplacedGraphNode[] | undefined>(
       () =>
         neighborsData?.nds.map(
           ({ id, nodeType, nodeColor, nodeIcon, nodeLabel, nodeImage, nodeShape }) => ({

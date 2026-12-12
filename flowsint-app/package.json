@@ -96,7 +96,7 @@
     "input-otp": "^1.4.2",
     "lowlight": "^3.3.0",
     "lucide-react": "^0.511.0",
-    "maplibre-gl": "^5.1.1",
+    "maplibre-gl": "^5.24.1",
     "marked": "^15.0.12",
     "pixi.js": "^8.14.1",
     "react-day-picker": "8.10.1",

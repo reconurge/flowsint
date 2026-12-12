@@ -46,8 +46,9 @@ jobs:
         id: meta
         uses: docker/metadata-action@v5
         with:
+          # Docker Hub namespace stays reconurge: namespaces can't be renamed and DOCKERHUB_* creds are for reconurge
           images: |
-            ${{ github.repository_owner }}/flowsint-app
+            reconurge/flowsint-app
             ghcr.io/${{ github.repository_owner }}/flowsint-app
           tags: |
             type=semver,pattern={{version}}
@@ -119,8 +120,9 @@ jobs:
         id: meta
         uses: docker/metadata-action@v5
         with:
+          # Docker Hub namespace stays reconurge: namespaces can't be renamed and DOCKERHUB_* creds are for reconurge
           images: |
-            ${{ github.repository_owner }}/flowsint-api
+            reconurge/flowsint-api
             ghcr.io/${{ github.repository_owner }}/flowsint-api
           tags: |
             type=semver,pattern={{version}}
